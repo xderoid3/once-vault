@@ -492,7 +492,7 @@
       <p><b>2. 每人每天上限 1 次：</b>同一浏览器每天最多成功上传 1 个文件，次日 00:00 自动恢复（本地标记 + Cookie 备份 + 上传记录中的设备 ID 三重判断）。换浏览器、换设备或清除站点数据会被视为新的访客，但全站每日 2 个名额的限制依然生效。</p>
       <p><b>3. 文件存在哪里：</b>这是一个纯静态 GitHub Pages 页面，没有自己的服务器。数据保存在免费公共键值云 <code>kvdb.io</code> 的共享桶里：文件本体按 1MB 分块存放，索引、图标和名额记录也存于同一桶中，所以所有访客看到的是同一份资源库。</p>
       <p><b>4. 稳定性说明（如实告知）：</b>kvdb.io 免费桶的键长时间不被访问（约 30 天）可能被回收，且服务本身没有可用性承诺，偶尔可能变慢或失败。页面每次打开会自动读取索引为它续期；若想让文件长期保留（例如超过 140 天），需要有人定期打开页面并下载文件。这属于“可不稳定”的免费方案；如需绝对稳定，请换成自己的服务器或数据库。</p>
-      <p><b>5. 上传限制：</b>单文件最大 <b>200MB</b>（1MB 一块，分块越多上传越慢，也越容易触发 kvdb 的请求频率限制）。<b>注意：选择的文件如果超过 200MB，会被直接拒绝，并且本机今天的上传机会立即作废（当天不能再上传）</b>，次日 00:00 自动恢复。APK 会在本地解析图标、应用名、包名、版本与权限数量，解析失败也可作为普通文件上传。</p>
+      <p><b>5. 上传限制：</b>单文件最大 <b>200MB</b>（1MB 一块，分块越多上传越慢，也越容易触发 kvdb 的请求频率限制）。<b>注意：选择的文件如果超过 200MB，会被直接拒绝，并且本机连续 2 天不能再上传（含今天和明天），后天 00:00 自动恢复</b>；不占用全站每日 2 个名额。APK 会在本地解析图标、应用名、包名、版本与权限数量，解析失败也可作为普通文件上传。</p>
       <p><b>6. GitHub Pages 部署：</b>新建公开仓库 → 上传本页面的 <code>index.html</code> → 仓库 Settings → Pages → Source 选 <code>Deploy from a branch</code>，分支选 <code>main</code>、目录选 <code>/ (root)</code> → 保存后等 1~2 分钟，通过 <code>https://你的用户名.github.io/仓库名/</code> 访问。GitHub Pages 对公开仓库免费且没有 140 天过期限制。</p>
       <p><b>7. 手机选择器打不开 APK：</b>如果所在 App 的内置浏览器只弹出“相机 / 录音 / 照片”选项，请点击右上角菜单选择“在浏览器中打开”（或复制链接到 Chrome / 系统浏览器），即可调起文件管理器选择 APK 或其他文件。也可以下载上传卡片右上角的 <code>⬇ 上传端 APK</code>（同目录下的 <code>once-vault-uploader.apk</code>，部署时需和 <code>index.html</code> 一起放到仓库根目录），装到手机上直接选文件上传，和网页共用同一个资源库与名额规则。</p>
       <p><b>8. APK 客户端（网页打包版）：</b>页面上方的「下载 APK 客户端」对应同目录下的 <code>once-vault.apk</code>，它把本网页完整打包进了安卓 WebView 壳：打开即是本页面，可直接选文件上传、搜索，点下载会保存到手机「下载」目录；里面的「下载 APK」「上传端 APK」按钮会由客户端把对应安装包保存到手机。部署时把 <code>index.html</code>、<code>once-vault.apk</code>、<code>once-vault-uploader.apk</code> 一起放在仓库根目录即可。</p>
@@ -518,7 +518,7 @@
   var DAILY_LIMIT = 2;
   var SLOT_TTL = 3 * 3600 * 1000;           // 名额占用 3 小时后视为失效
   var CHUNK_SIZE = 1024 * 1024;              // 1MB 分块
-  var MAX_FILE_SIZE = 200 * 1024 * 1024;     // 单文件上限 200MB（超过 200MB 当天不能再上传）
+  var MAX_FILE_SIZE = 200 * 1024 * 1024;     // 单文件上限 200MB（超过 200MB 连续 2 天不能再上传）
   var INDEX_MAX = 1000;                      // 索引最多保留条数
   var LS_ME = "onceVaultV2_me";
   var COOKIE_ME = "onceVaultV2_me";
@@ -639,12 +639,22 @@
       }
     }catch(e){}
     var c = readCookie(COOKIE_ME);
-    if (c === todayStr()) return { cookieOnly: true, date: c };
+    var today = todayStr();
+    if (c && c >= today) {
+      if (c > today) return { cookieOnly: true, date: today, lockUntil: c, oversize: true };
+      return { cookieOnly: true, date: c };
+    }
     return null;
   }
   function saveMe(me){
     try{ localStorage.setItem(LS_ME, JSON.stringify(me)); }catch(e){}
-    writeCookie(COOKIE_ME, me.date || todayStr(), 2);
+    writeCookie(COOKIE_ME, me.lockUntil || me.date || todayStr(), me.lockUntil ? 4 : 2);
+  }
+  // 按北京时间往后推 days 天的日期字符串（YYYY-MM-DD）
+  function datePlusDaysStr(days){
+    var dt = new Date(Date.now() + 8 * 3600 * 1000 + days * 86400 * 1000);
+    var p = function(x){ return x < 10 ? "0" + x : "" + x; };
+    return dt.getUTCFullYear() + "-" + p(dt.getUTCMonth() + 1) + "-" + p(dt.getUTCDate());
   }
   function getUid(){
     try{
@@ -655,10 +665,13 @@
     try{ localStorage.setItem(LS_UID, id); }catch(e){}
     return id;
   }
-  // 返回“今天”的锁定信息：今天已上传过则返回记录，否则返回 null（昨天的不算）
+  // 返回“今天”的锁定信息：今天已上传过，或处于超限禁传期（连续 2 天）则返回记录，否则返回 null
   function getTodayLock(){
     var today = state.today || todayStr();
-    if (state.me && state.me.date === today) return state.me;
+    if (state.me) {
+      if (state.me.date === today) return state.me;
+      if (state.me.oversize && state.me.lockUntil && today < state.me.lockUntil) return state.me;
+    }
     if (state.uid) {
       for (var i = 0; i < state.index.length; i++) {
         var it = state.index[i];
@@ -1223,8 +1236,8 @@
     if (me) {
       var sub;
       if (me.oversize) {
-        $("meLockedTitle").textContent = "文件超过 200MB 上限 · 今天的上传机会已用完";
-        sub = "你选择的「" + (me.name || "文件") + "」超过 200MB 上限，已被拒绝；本机今天不能再上传，明天 00:00 自动恢复，下方资源库仍可搜索与下载。";
+        $("meLockedTitle").textContent = "文件超过 200MB 上限 · 连续 2 天不能上传";
+        sub = "你选择的「" + (me.name || "文件") + "」超过 200MB 上限，已被拒绝；本机从今天起连续 2 天（今天 + 明天）不能上传，" + (me.lockUntil || "后天") + " 00:00 自动恢复，下方资源库仍可搜索与下载。";
       } else {
         $("meLockedTitle").textContent = "今天已上传 1 次 · 每人每天上限 1 次";
         sub = "今天已上传 1 次，每人每天上限 1 次，明天 00:00 自动恢复；上传的文件可在下方搜索与下载。";
@@ -1248,7 +1261,7 @@
     $("uploadReady").style.display = ready ? "block" : "none";
 
     var tag = $("lockTag");
-    if (me) tag.textContent = me.oversize ? "🔒 超限作废 · 今天不能再上传" : "🔒 今日已上传 · 每天限 1 次";
+    if (me) tag.textContent = me.oversize ? ("🔒 超限禁传 · " + (me.lockUntil || "后天") + " 恢复") : "🔒 今日已上传 · 每天限 1 次";
     else if (state.loading && !state.index.length) tag.textContent = "正在连接…";
     else if (hasErr) tag.textContent = "⚠️ 服务器连接异常";
     else if (state.remaining <= 0) tag.textContent = "🚫 今日名额已用完";
@@ -1535,12 +1548,13 @@
       return;
     }
     if (file.size > MAX_FILE_SIZE) {
-      // 超过 200MB：拒绝上传，并且本机当天不能再上传
-      var oversizeMe = { date: todayStr(), id: "oversize-" + genId(), name: file.name || "未命名文件", appName: "", oversize: true };
+      // 超过 200MB：拒绝上传，并且本机连续 2 天不能再上传
+      var lockUntil1 = datePlusDaysStr(2);
+      var oversizeMe = { date: todayStr(), id: "oversize-" + genId(), name: file.name || "未命名文件", appName: "", oversize: true, lockUntil: lockUntil1 };
       saveMe(oversizeMe);
       state.me = oversizeMe;
       renderAll();
-      toast("文件超过 " + fmtBytes(MAX_FILE_SIZE) + " 上限，今天的上传机会已用完，明天 00:00 恢复", "err");
+      toast("文件超过 " + fmtBytes(MAX_FILE_SIZE) + " 上限，连续 2 天不能上传（含今天），" + lockUntil1 + " 00:00 恢复", "err");
       return;
     }
     if (file.size === 0) {
@@ -1625,9 +1639,10 @@
     var file = pendingFile;
     if (getTodayLock()) { toast("你今天已上传过 1 次，每人每天上限 1 次，明天再来", "err"); return; }
     if (file.size > MAX_FILE_SIZE) {
-      var ov = { date: todayStr(), id: "oversize-" + genId(), name: file.name || "未命名文件", appName: "", oversize: true };
+      var lockUntil2 = datePlusDaysStr(2);
+      var ov = { date: todayStr(), id: "oversize-" + genId(), name: file.name || "未命名文件", appName: "", oversize: true, lockUntil: lockUntil2 };
       saveMe(ov); state.me = ov; resetPending(); renderAll();
-      toast("文件超过 " + fmtBytes(MAX_FILE_SIZE) + " 上限，今天的上传机会已用完，明天 00:00 恢复", "err");
+      toast("文件超过 " + fmtBytes(MAX_FILE_SIZE) + " 上限，连续 2 天不能上传（含今天），" + lockUntil2 + " 00:00 恢复", "err");
       return;
     }
 
