@@ -352,14 +352,53 @@
     </div>
   </section>
 
+  <!-- ===== 账号（登录 / 注册） ===== -->
+  <section class="card" id="accountCard">
+    <div class="card-head">
+      <div class="card-title"><span class="step">👤</span><span>账号 · 登录 / 注册</span></div>
+      <span class="tag" id="authTag">未登录</span>
+    </div>
+    <div id="authFormBox">
+      <p style="font-size:13px;color:var(--muted);line-height:1.85;margin-bottom:14px">上传文件前需要先登录账号（<b style="color:#d9def7">每人每天上限 1 次按账号计算</b>）；只搜索和下载<b style="color:#d9def7">不需要登录</b>。账号保存在共享资源库里，密码只以加盐哈希形式存放，不会保存明文。</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <input id="authUser" type="text" maxlength="16" placeholder="用户名（3~16 位：字母 / 数字 / 下划线 / 中文）" autocomplete="username" style="flex:1;min-width:200px;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:12px;color:var(--text);font-family:inherit;font-size:14px;padding:12px 14px;outline:none">
+        <input id="authPass" type="password" maxlength="64" placeholder="密码（至少 6 位）" autocomplete="current-password" style="flex:1;min-width:160px;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:12px;color:var(--text);font-family:inherit;font-size:14px;padding:12px 14px;outline:none">
+      </div>
+      <div class="btn-row" style="margin-top:12px">
+        <button class="btn btn-primary" id="loginBtn" type="button">登录</button>
+        <button class="btn btn-ghost" id="registerBtn" type="button">注册新账号</button>
+      </div>
+    </div>
+    <div id="authLoggedBox" style="display:none">
+      <div class="lock-banner" style="display:flex">
+        <span class="lock-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#2ee6a6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>
+        <span class="lb-text">
+          <span class="lb-title" id="authWho">已登录</span>
+          <span class="lb-sub" id="authWhoSub">账号已登录，可上传文件（每人每天上限 1 次，按账号计算）。</span>
+        </span>
+      </div>
+      <div class="btn-row" style="margin-top:12px">
+        <button class="btn btn-ghost" id="logoutBtn" type="button">退出登录</button>
+      </div>
+    </div>
+  </section>
+
   <!-- ===== 上传卡片 ===== -->
   <section class="card" id="uploadCard">
     <div class="card-head">
       <div class="card-title"><span class="step">1</span><span>上传文件</span></div>
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end">
         <span class="tag" id="lockTag">正在连接…</span>
-        <a class="tag" id="apkDlLink" href="once-vault-uploader.apk" download="once-vault-uploader.apk" title="安卓上传端：装到手机里选文件上传，和网页共用同一个资源库" style="text-decoration:none;color:#9fe8ff;border-color:rgba(0,212,255,.38);background:rgba(0,212,255,.1)">⬇ 上传端 APK</a>
       </div>
+    </div>
+
+    <!-- 未登录 -->
+    <div class="lock-banner warn" id="needLogin">
+      <span class="lock-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#ffb84d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>
+      <span class="lb-text">
+        <span class="lb-title">请先登录账号再上传</span>
+        <span class="lb-sub">在上方「账号」卡片里登录或注册（免费），登录后每天可上传 1 次；搜索和下载无需登录。</span>
+      </span>
     </div>
 
     <!-- 本机已上传过 -->
@@ -419,9 +458,17 @@
 
         <div class="apk-mini" id="pendingApk"></div>
 
+        <div class="lock-banner warn" id="secBox" style="display:none">
+          <span class="lock-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#ffb84d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg></span>
+          <span class="lb-text">
+            <span class="lb-title" id="secTitle">安全检测</span>
+            <span class="lb-sub" id="secSub"></span>
+          </span>
+        </div>
+
         <div class="warn-note">
           <svg viewBox="0 0 24 24" fill="none" stroke="#ffb84d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
-          <span>确认上传后会消耗 <b>今日 1 个全站名额</b>，并且<b>今天不能再上传</b>（每人每天上限 1 次，明天自动恢复）；上传的文件所有人可见、可下载，请勿上传隐私文件。</span>
+          <span>确认上传后会消耗 <b>今日 1 个全站名额</b>，并且<b>该账号今天不能再上传</b>（每人每天上限 1 次，明天自动恢复）；上传前会自动做安全检测，风险文件会被拦截或要求确认；上传内容公开可见、可被搜索和下载。</span>
         </div>
 
         <div class="progress" id="progressBox">
@@ -494,13 +541,15 @@
       <p><b>4. 稳定性说明（如实告知）：</b>kvdb.io 免费桶的键长时间不被访问（约 30 天）可能被回收，且服务本身没有可用性承诺，偶尔可能变慢或失败。页面每次打开会自动读取索引为它续期；若想让文件长期保留（例如超过 140 天），需要有人定期打开页面并下载文件。这属于“可不稳定”的免费方案；如需绝对稳定，请换成自己的服务器或数据库。</p>
       <p><b>5. 上传限制：</b>单文件最大 <b>200MB</b>（1MB 一块，分块越多上传越慢，也越容易触发 kvdb 的请求频率限制）。<b>注意：选择的文件如果超过 200MB，会被直接拒绝，并且本机连续 2 天不能再上传（含今天和明天），后天 00:00 自动恢复</b>；不占用全站每日 2 个名额。APK 会在本地解析图标、应用名、包名、版本与权限数量，解析失败也可作为普通文件上传。</p>
       <p><b>6. GitHub Pages 部署：</b>新建公开仓库 → 上传本页面的 <code>index.html</code> → 仓库 Settings → Pages → Source 选 <code>Deploy from a branch</code>，分支选 <code>main</code>、目录选 <code>/ (root)</code> → 保存后等 1~2 分钟，通过 <code>https://你的用户名.github.io/仓库名/</code> 访问。GitHub Pages 对公开仓库免费且没有 140 天过期限制。</p>
-      <p><b>7. 手机选择器打不开 APK：</b>如果所在 App 的内置浏览器只弹出“相机 / 录音 / 照片”选项，请点击右上角菜单选择“在浏览器中打开”（或复制链接到 Chrome / 系统浏览器），即可调起文件管理器选择 APK 或其他文件。也可以下载上传卡片右上角的 <code>⬇ 上传端 APK</code>（同目录下的 <code>once-vault-uploader.apk</code>，部署时需和 <code>index.html</code> 一起放到仓库根目录），装到手机上直接选文件上传，和网页共用同一个资源库与名额规则。</p>
-      <p><b>8. APK 客户端（网页打包版）：</b>页面上方的「下载 APK 客户端」对应同目录下的 <code>once-vault.apk</code>，它把本网页完整打包进了安卓 WebView 壳：打开即是本页面，可直接选文件上传、搜索，点下载会保存到手机「下载」目录；里面的「下载 APK」「上传端 APK」按钮会由客户端把对应安装包保存到手机。部署时把 <code>index.html</code>、<code>once-vault.apk</code>、<code>once-vault-uploader.apk</code> 一起放在仓库根目录即可。</p>
+      <p><b>7. APK 客户端（网页打包版）：</b>页面上方的「下载 APK 客户端」对应同目录下的 <code>once-vault.apk</code>，它把本网页完整打包进安卓 WebView 壳：打开即是本页面，支持登录 / 注册、安全检测、选文件上传、搜索，点下载会保存到手机「下载」目录；客户端内点「下载 APK 客户端」还会把自身安装包保存到手机。部署时把 <code>index.html</code> 和 <code>once-vault.apk</code> 一起放在仓库根目录即可。</p>
+      <p><b>8. 手机选择器打不开文件：</b>如果所在 App 的内置浏览器只弹出“相机 / 录音 / 照片”选项，请点击右上角菜单选择“在浏览器中打开”（Chrome / 系统浏览器），或直接下载上面的 APK 客户端使用。</p>
+      <p><b>9. 登录 / 注册：</b>上传前必须先登录账号（搜索、下载不用登录）。在页面「账号」卡片输入用户名和密码，点「注册新账号」或「登录」。账号数据保存在同一共享资源库（kvdb.io 公共桶的 <code>user_用户名</code> 键）里，密码只保存<b>加盐 SHA-256 多次迭代的哈希</b>，不保存明文；每人每天上限 1 次、超过 200MB 的连续 2 天禁传都按<b>账号</b>计算，换设备登录同一账号规则依然生效。这是纯前端 + 公共桶的轻量账号系统，没有邮箱验证和找回密码，请勿用重要密码注册。</p>
+      <p><b>10. 安全检测：</b>选择文件后、上传前会在本地自动检测：① <code>.exe / .bat / .js / .sh / .msi / .ps1</code> 等可执行与脚本类后缀<b>直接拦截禁止上传</b>（不消耗名额）；② APK 会读取权限列表，命中读取短信、通讯录、相机、录音、定位、悬浮窗、无障碍、设备管理器等敏感权限时给出<b>警告</b>，需再次确认才可上传；③ 未发现明显风险则显示「通过」。检测只在本机进行，仅做浅层过滤，不能替代专业病毒查杀，下载任何文件请自行甄别。</p>
     </div>
   </details>
 
   <footer>
-    纯静态页面 · 全站共享资源库 · 上传内容由访客提供，请勿上传隐私或违法文件
+    纯静态页面 · 全站共享资源库 · 上传前自动安全检测 · 上传内容由访客提供
   </footer>
 </div>
 
@@ -523,6 +572,21 @@
   var LS_ME = "onceVaultV2_me";
   var COOKIE_ME = "onceVaultV2_me";
   var LS_UID = "onceVaultV2_uid";
+  var LS_SESSION = "onceVaultV3_session";
+  var HASH_ITER = 2000;
+  // 安全检测：可执行 / 脚本类后缀（直接拦截）
+  var BLOCK_EXTS = ["exe","bat","cmd","msi","scr","vbs","vbe","js","jse","wsf","wsh","ps1","hta","cpl","reg","lnk","com","pif","jar","sh","dll","sys"];
+  // 安全检测：APK 敏感权限 → 中文说明（命中则弹窗警告，确认后才可上传）
+  var HIGH_RISK_PERMS = {
+    "READ_SMS":"读取短信","RECEIVE_SMS":"接收短信","SEND_SMS":"发送短信",
+    "READ_CONTACTS":"读取通讯录","WRITE_CONTACTS":"修改通讯录",
+    "READ_CALL_LOG":"读取通话记录","READ_PHONE_STATE":"读取设备与通话状态",
+    "CAMERA":"使用相机","RECORD_AUDIO":"录音",
+    "ACCESS_FINE_LOCATION":"精确定位","ACCESS_COARSE_LOCATION":"粗略定位",
+    "REQUEST_INSTALL_PACKAGES":"安装其他应用","SYSTEM_ALERT_WINDOW":"悬浮窗",
+    "BIND_ACCESSIBILITY_SERVICE":"无障碍服务","BIND_DEVICE_ADMIN":"设备管理器",
+    "READ_EXTERNAL_STORAGE":"读取存储","QUERY_ALL_PACKAGES":"查看全部应用"
+  };
   var TEXT_PREVIEW_LIMIT = 200 * 1024;
   var HASH_SIZE_LIMIT = 400 * 1024 * 1024;
 
@@ -672,10 +736,11 @@
       if (state.me.date === today) return state.me;
       if (state.me.oversize && state.me.lockUntil && today < state.me.lockUntil) return state.me;
     }
-    if (state.uid) {
+    var acctUid = state.session ? state.session.uid : "";
+    if (state.uid || acctUid) {
       for (var i = 0; i < state.index.length; i++) {
         var it = state.index[i];
-        if (it && it.date === today && it.uid && it.uid === state.uid) {
+        if (it && it.date === today && it.uid && (it.uid === state.uid || (acctUid && it.uid === acctUid))) {
           return { id: it.id, name: it.name, appName: it.appName || "", date: it.date, ts: it.ts };
         }
       }
@@ -721,6 +786,272 @@
   }
 
   /* =====================================================================
+     密码哈希（纯 JS SHA-256，加盐迭代；与原生上传端算法一致）
+     ===================================================================== */
+  var SHA_K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+    0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+    0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+    0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+    0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+    0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+    0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+    0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+  function rotr(x, n){ return (x >>> n) | (x << (32 - n)); }
+  function sha256Hex(str){
+    var bytes;
+    if (typeof TextEncoder !== "undefined") {
+      bytes = new TextEncoder().encode(str);
+    } else {
+      bytes = [];
+      for (var i0 = 0; i0 < str.length; i0++) bytes.push(str.charCodeAt(i0) & 0xff);
+    }
+    var l = bytes.length;
+    var bitLen = l * 8;
+    var padLen = (((l + 1) + 8 + 63) >> 6) << 6;
+    var m = new Uint8Array(padLen);
+    m.set(bytes);
+    m[l] = 0x80;
+    var hi = Math.floor(bitLen / 0x100000000) >>> 0;
+    var lo = bitLen >>> 0;
+    m[padLen - 8] = (hi >>> 24) & 255; m[padLen - 7] = (hi >>> 16) & 255; m[padLen - 6] = (hi >>> 8) & 255; m[padLen - 5] = hi & 255;
+    m[padLen - 4] = (lo >>> 24) & 255; m[padLen - 3] = (lo >>> 16) & 255; m[padLen - 2] = (lo >>> 8) & 255; m[padLen - 1] = lo & 255;
+    var H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+    var w = new Int32Array(64);
+    for (var off = 0; off < padLen; off += 64) {
+      var i;
+      for (i = 0; i < 16; i++) {
+        w[i] = (m[off + i * 4] << 24) | (m[off + i * 4 + 1] << 16) | (m[off + i * 4 + 2] << 8) | m[off + i * 4 + 3];
+      }
+      for (i = 16; i < 64; i++) {
+        var x = w[i - 15], y = w[i - 2];
+        var s0 = rotr(x, 7) ^ rotr(x, 18) ^ (x >>> 3);
+        var s1 = rotr(y, 17) ^ rotr(y, 19) ^ (y >>> 10);
+        w[i] = (w[i - 16] + s0 + w[i - 7] + s1) | 0;
+      }
+      var a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+      for (i = 0; i < 64; i++) {
+        var S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+        var ch = (e & f) ^ (~e & g);
+        var t1 = (h + S1 + ch + SHA_K[i] + w[i]) | 0;
+        var S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+        var maj = (a & b) ^ (a & c) ^ (b & c);
+        var t2 = (S0 + maj) | 0;
+        h = g; g = f; f = e; e = (d + t1) | 0;
+        d = c; c = b; b = a; a = (t1 + t2) | 0;
+      }
+      H[0] = (H[0] + a) | 0; H[1] = (H[1] + b) | 0; H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0;
+      H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+    }
+    var out = "";
+    for (var k = 0; k < 8; k++) out += ("00000000" + (H[k] >>> 0).toString(16)).slice(-8);
+    return out;
+  }
+  function hashPassword(password, salt){
+    var h = sha256Hex(salt + ":" + password);
+    for (var i = 0; i < HASH_ITER; i++) h = sha256Hex(h + ":" + salt);
+    return h;
+  }
+
+  /* =====================================================================
+     账号系统（登录 / 注册，存在 kvdb.io 公共桶的 user_{小写用户名} 键里）
+     ===================================================================== */
+  function accountKey(name){ return "user_" + String(name || "").trim().toLowerCase(); }
+  function loadSession(){
+    try{
+      var raw = localStorage.getItem(LS_SESSION);
+      if (!raw) return null;
+      var o = JSON.parse(raw);
+      if (o && o.uid && o.u) return o;
+    }catch(e){}
+    return null;
+  }
+  function saveSession(s){
+    try{ localStorage.setItem(LS_SESSION, JSON.stringify(s)); }catch(e){}
+  }
+  function clearSession(){
+    try{ localStorage.removeItem(LS_SESSION); }catch(e){}
+    state.session = null;
+    state.accountBan = "";
+  }
+  function validateAuth(name, pass){
+    if (!/^[A-Za-z0-9_\u4e00-\u9fa5]{3,16}$/.test(name)) return "用户名需为 3~16 位，只能包含字母、数字、下划线或中文";
+    if (!pass || pass.length < 6) return "密码至少 6 位";
+    if (pass.length > 64) return "密码最长 64 位";
+    return "";
+  }
+  function authSetBusy(b){
+    authBusy = b;
+    try{
+      $("loginBtn").disabled = b;
+      $("registerBtn").disabled = b;
+      $("loginBtn").textContent = b ? "处理中…" : "登录";
+      $("registerBtn").textContent = b ? "处理中…" : "注册新账号";
+    }catch(e){}
+  }
+  function afterLogin(sess, msg){
+    state.session = { uid: sess.uid, u: sess.u, ts: Date.now() };
+    saveSession(state.session);
+    $("authPass").value = "";
+    authSetBusy(false);
+    renderAll();
+    toast(msg, "ok");
+  }
+  function doRegister(){
+    if (authBusy) return;
+    var name = $("authUser").value.trim();
+    var pass = $("authPass").value;
+    var err = validateAuth(name, pass);
+    if (err) { toast(err, "err"); return; }
+    authSetBusy(true);
+    var key = accountKey(name);
+    kvGetText(key).then(function(raw){
+      if (raw) throw new Error("用户名「" + name + "」已被注册，换个名字或直接点「登录」");
+      var salt = genId() + genId();
+      var hash = hashPassword(pass, salt);
+      var uid = "u" + genId();
+      var rec = { u: name, uid: uid, salt: salt, hash: hash, ts: Date.now(), banUntil: "" };
+      return kvPutText(key, JSON.stringify(rec)).then(function(){
+        return sleep(450);
+      }).then(function(){
+        return kvGetText(key);
+      }).then(function(chk){
+        if (!chk) throw new Error("注册写入失败，请重试");
+        var c = null; try{ c = JSON.parse(chk); }catch(e){}
+        if (!c || c.hash !== hash) throw new Error("用户名「" + name + "」刚刚被抢注，请重试或换个名字");
+        state.accountBan = "";
+        afterLogin({ uid: uid, u: name }, "注册成功，已自动登录：" + name);
+      });
+    }).catch(function(e){
+      authSetBusy(false);
+      toast("注册失败：" + (e && e.message ? e.message : "网络错误"), "err");
+    });
+  }
+  function doLogin(){
+    if (authBusy) return;
+    var name = $("authUser").value.trim();
+    var pass = $("authPass").value;
+    var err = validateAuth(name, pass);
+    if (err) { toast(err, "err"); return; }
+    authSetBusy(true);
+    kvGetText(accountKey(name)).then(function(raw){
+      if (!raw) throw new Error("该用户名尚未注册，请点「注册新账号」");
+      var rec = null; try{ rec = JSON.parse(raw); }catch(e){}
+      if (!rec || !rec.uid || !rec.salt || !rec.hash) throw new Error("账号数据损坏，请重新注册");
+      if (hashPassword(pass, rec.salt) !== rec.hash) throw new Error("密码错误");
+      state.accountBan = rec.banUntil || "";
+      afterLogin({ uid: rec.uid, u: rec.u || name }, "登录成功：" + (rec.u || name));
+      refreshData().then(renderAll);
+    }).catch(function(e){
+      authSetBusy(false);
+      toast("登录失败：" + (e && e.message ? e.message : "网络错误"), "err");
+    });
+  }
+  function doLogout(){
+    clearSession();
+    renderAll();
+    toast("已退出登录", "ok");
+  }
+  // 登录后校验账号是否还有效（账号被删除 / 禁传期变化）
+  function refreshSession(){
+    if (!state.session) return Promise.resolve();
+    return kvGetText(accountKey(state.session.u)).then(function(raw){
+      var rec = null; try{ rec = raw ? JSON.parse(raw) : null; }catch(e){}
+      if (!rec || rec.uid !== state.session.uid) {
+        clearSession();
+        toast("账号状态已失效，请重新登录", "err");
+      } else {
+        state.accountBan = rec.banUntil || "";
+      }
+      renderAll();
+    }).catch(function(){});
+  }
+  // 账号被超限限制上传：把禁传截止日期写进账号记录（跟着账号走）
+  function applyAccountBan(lockUntil){
+    if (!state.session) return Promise.resolve();
+    var key = accountKey(state.session.u);
+    return kvGetText(key).then(function(raw){
+      var rec = null; try{ rec = raw ? JSON.parse(raw) : null; }catch(e){}
+      if (!rec || rec.uid !== state.session.uid) return;
+      rec.banUntil = lockUntil;
+      return kvPutText(key, JSON.stringify(rec)).then(function(){ return sleep(450); }).then(function(){ return kvGetText(key); }).then(function(chk){
+        var c = null; try{ c = chk ? JSON.parse(chk) : null; }catch(e){}
+        if (c && c.banUntil === lockUntil) state.accountBan = lockUntil;
+      });
+    }).catch(function(){});
+  }
+
+  /* =====================================================================
+     安全检测（本地执行：后缀黑名单 + APK 敏感权限识别）
+     ===================================================================== */
+  function fileExt(name){
+    var m = /\.([A-Za-z0-9]+)$/.exec(String(name || ""));
+    return m ? m[1].toLowerCase() : "";
+  }
+  function runSecurityCheck(file, apkInfo){
+    var name = (file && file.name) || "";
+    var ext = fileExt(name);
+    if (BLOCK_EXTS.indexOf(ext) >= 0) {
+      return { level: "block", title: "安全检测：已拦截（可执行 / 脚本类文件）",
+        sub: "检测到 ." + ext + " 后缀属于可执行或脚本类文件，存在安全风险，已禁止上传（不消耗名额、不算当天上传次数）。" };
+    }
+    if (isApkFile(file)) {
+      var perms = (apkInfo && apkInfo.permissions) ? apkInfo.permissions : null;
+      if (!perms) {
+        return { level: "warn", title: "安全检测：警告（无法解析 APK 权限）",
+          sub: "未能解析该 APK 的权限列表，无法确认是否安全。确认要继续上传，请点「确认上传」并在弹窗中同意。" };
+      }
+      var risky = [];
+      for (var i = 0; i < perms.length; i++) {
+        var full = String(perms[i] || "");
+        var shortName = full.substring(full.lastIndexOf(".") + 1);
+        if (Object.prototype.hasOwnProperty.call(HIGH_RISK_PERMS, shortName)) {
+          var label = HIGH_RISK_PERMS[shortName];
+          if (risky.indexOf(label) < 0) risky.push(label);
+        }
+      }
+      if (risky.length) {
+        return { level: "warn", title: "安全检测：发现 " + risky.length + " 项敏感权限",
+          sub: "该 APK 申请了：" + risky.join("、") + "。请确认来源可信再上传；确认仍要上传请点「确认上传」并在弹窗中同意。" };
+      }
+      return { level: "safe", title: "安全检测：通过（未发现明显风险）",
+        sub: "文件后缀与 APK 权限（共 " + perms.length + " 项）均未命中风险规则。" };
+    }
+    return { level: "safe", title: "安全检测：通过（未发现明显风险）",
+      sub: "文件类型 ." + (ext || "未知") + " 未命中可执行 / 脚本类黑名单。" };
+  }
+  function renderSecurityBox(){
+    var box = $("secBox");
+    if (!box) return;
+    if (!pendingSecurity) { box.style.display = "none"; return; }
+    var lvl = pendingSecurity.level;
+    box.style.display = "flex";
+    $("secTitle").textContent = pendingSecurity.title;
+    $("secSub").textContent = pendingSecurity.sub;
+    if (lvl === "safe") {
+      box.className = "lock-banner";
+      $("secTitle").style.color = "#9ff5d4";
+      $("secSub").style.color = "#8fd9c2";
+    } else {
+      box.className = "lock-banner warn";
+      $("secTitle").style.color = "#ffd28a";
+      $("secSub").style.color = "#e2b67a";
+    }
+    var btn = $("confirmBtn");
+    if (lvl === "block") {
+      btn.disabled = true;
+      btn.querySelector("span").textContent = "已拦截，无法上传";
+    } else if (!uploadBusy) {
+      btn.disabled = false;
+      btn.querySelector("span").textContent = "确认上传（消耗 1 个名额）";
+    }
+  }
+  function applySecurity(file, apkInfo){
+    if (pendingFile !== file) return;
+    pendingSecurity = runSecurityCheck(file, apkInfo);
+    renderSecurityBox();
+  }
+
+  /* =====================================================================
      全局状态
      ===================================================================== */
   var state = {
@@ -732,12 +1063,16 @@
     serverError: "",
     loading: false,
     query: "",
-    downloading: {}
+    downloading: {},
+    session: null,
+    accountBan: ""
   };
 
   var pendingFile = null;
   var pendingApkInfo = null;
   var pendingApkPromise = null;
+  var pendingSecurity = null;
+  var authBusy = false;
   var uploadBusy = false;
   var claimedSlot = null;
   var uploadedChunkKeys = [];
@@ -1228,12 +1563,35 @@
     }
   }
 
+  function renderAuthUI(){
+    var logged = !!state.session;
+    $("authFormBox").style.display = logged ? "none" : "block";
+    $("authLoggedBox").style.display = logged ? "block" : "none";
+    $("authTag").textContent = logged ? "已登录" : "未登录";
+    if (logged) {
+      $("authWho").textContent = "已登录：" + state.session.u;
+      var today = state.today || todayStr();
+      if (state.accountBan && today < state.accountBan) {
+        $("authWhoSub").textContent = "该账号因文件超过 200MB 被限制上传，" + state.accountBan + " 00:00 自动恢复；仍可搜索和下载。";
+      } else {
+        $("authWhoSub").textContent = "账号已登录，可上传文件（每人每天上限 1 次，按账号计算；每次最多 200MB）。";
+      }
+    }
+  }
+
   function renderUploadPanel(){
     var me = getTodayLock();
     var hasErr = !!state.serverError;
+    var logged = !!state.session;
+    var today0 = state.today || todayStr();
+    var acctBan = !logged ? "" : ((state.accountBan && today0 < state.accountBan) ? state.accountBan : "");
+    var acctLocked = !!acctBan && !me;
 
-    $("meLocked").style.display = me ? "flex" : "none";
-    if (me) {
+    $("meLocked").style.display = (me || acctLocked) ? "flex" : "none";
+    if (acctLocked) {
+      $("meLockedTitle").textContent = "账号超限禁传 · 连续 2 天不能上传";
+      $("meLockedSub").textContent = "该账号之前选择的文件超过 200MB 上限，已被拒绝；账号连续 2 天（含今天）不能上传，" + acctBan + " 00:00 自动恢复，下方资源库仍可搜索与下载。";
+    } else if (me) {
       var sub;
       if (me.oversize) {
         $("meLockedTitle").textContent = "文件超过 200MB 上限 · 连续 2 天不能上传";
@@ -1248,20 +1606,26 @@
       $("meLockedSub").textContent = sub;
     }
 
-    var quotaOut = !me && !hasErr && state.remaining <= 0;
+    var lockedAny = !!me || acctLocked;
+    var notLogin = !logged && !lockedAny;
+    $("needLogin").style.display = notLogin ? "flex" : "none";
+
+    var quotaOut = !lockedAny && logged && !hasErr && state.remaining <= 0;
     $("quotaEmpty").style.display = quotaOut ? "flex" : "none";
 
-    var serverBlocked = !me && hasErr;
+    var serverBlocked = !lockedAny && hasErr;
     $("serverBlocked").style.display = serverBlocked ? "flex" : "none";
     if (serverBlocked) {
       $("serverBlockedText").textContent = "无法连接共享服务器（" + state.serverError + "），请检查网络后点击刷新重试。";
     }
 
-    var ready = !me && !quotaOut && !serverBlocked;
+    var ready = logged && !lockedAny && !quotaOut && !serverBlocked;
     $("uploadReady").style.display = ready ? "block" : "none";
 
     var tag = $("lockTag");
-    if (me) tag.textContent = me.oversize ? ("🔒 超限禁传 · " + (me.lockUntil || "后天") + " 恢复") : "🔒 今日已上传 · 每天限 1 次";
+    if (acctLocked) tag.textContent = "🔒 账号超限禁传 · " + acctBan + " 恢复";
+    else if (me) tag.textContent = me.oversize ? ("🔒 超限禁传 · " + (me.lockUntil || "后天") + " 恢复") : "🔒 今日已上传 · 每天限 1 次";
+    else if (!logged) tag.textContent = "👤 未登录 · 登录后可上传";
     else if (state.loading && !state.index.length) tag.textContent = "正在连接…";
     else if (hasErr) tag.textContent = "⚠️ 服务器连接异常";
     else if (state.remaining <= 0) tag.textContent = "🚫 今日名额已用完";
@@ -1402,6 +1766,7 @@
 
   function renderAll(){
     renderHeader();
+    renderAuthUI();
     renderUploadPanel();
     renderLibrary();
   }
@@ -1527,6 +1892,8 @@
     pendingFile = null;
     pendingApkInfo = null;
     pendingApkPromise = null;
+    pendingSecurity = null;
+    $("secBox").style.display = "none";
     $("fileInput").value = "";
     $("pendingBox").classList.remove("show");
     $("pendingApk").classList.remove("show");
@@ -1541,6 +1908,8 @@
   function pickFile(file){
     if (!file) return;
     if (uploadBusy) return;
+    if (!state.session) { toast("请先登录账号再上传", "err"); return; }
+    if (state.accountBan && todayStr() < state.accountBan) { toast("该账号因文件超过 200MB 被限制上传，" + state.accountBan + " 00:00 恢复", "err"); return; }
     if (getTodayLock()) { toast("你今天已上传过 1 次，每人每天上限 1 次，明天再来", "err"); return; }
     if (!state.serverError && state.remaining <= 0) {
       toast("今日 2 个上传名额已用完，明天再来", "err");
@@ -1553,6 +1922,7 @@
       var oversizeMe = { date: todayStr(), id: "oversize-" + genId(), name: file.name || "未命名文件", appName: "", oversize: true, lockUntil: lockUntil1 };
       saveMe(oversizeMe);
       state.me = oversizeMe;
+      applyAccountBan(lockUntil1);
       renderAll();
       toast("文件超过 " + fmtBytes(MAX_FILE_SIZE) + " 上限，连续 2 天不能上传（含今天），" + lockUntil1 + " 00:00 恢复", "err");
       return;
@@ -1571,7 +1941,17 @@
     $("confirmBtn").disabled = false;
     $("reselectBtn").disabled = false;
     $("confirmBtn").querySelector("span").textContent = "确认上传（消耗 1 个名额）";
+    pendingSecurity = null;
+    $("secBox").style.display = "none";
     inspectPendingApk(file);
+    if (isApkFile(file)) {
+      $("confirmBtn").disabled = true;
+      $("confirmBtn").querySelector("span").textContent = "正在安全检测…";
+      var secP = pendingApkPromise;
+      if (secP) secP.then(function(info){ applySecurity(file, info); });
+    } else {
+      applySecurity(file, null);
+    }
     setTimeout(function(){
       try { $("pendingBox").scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch(e){}
     }, 60);
@@ -1641,9 +2021,16 @@
     if (file.size > MAX_FILE_SIZE) {
       var lockUntil2 = datePlusDaysStr(2);
       var ov = { date: todayStr(), id: "oversize-" + genId(), name: file.name || "未命名文件", appName: "", oversize: true, lockUntil: lockUntil2 };
-      saveMe(ov); state.me = ov; resetPending(); renderAll();
+      saveMe(ov); state.me = ov; applyAccountBan(lockUntil2); resetPending(); renderAll();
       toast("文件超过 " + fmtBytes(MAX_FILE_SIZE) + " 上限，连续 2 天不能上传（含今天），" + lockUntil2 + " 00:00 恢复", "err");
       return;
+    }
+    if (!state.session) { toast("请先登录账号再上传", "err"); return; }
+    if (state.accountBan && (state.today || todayStr()) < state.accountBan) { toast("该账号因文件超过 200MB 被限制上传，" + state.accountBan + " 00:00 恢复", "err"); return; }
+    if (!pendingSecurity) { toast("安全检测进行中，请稍候…", "err"); return; }
+    if (pendingSecurity.level === "block") { toast("该文件未通过安全检测，已禁止上传", "err"); return; }
+    if (pendingSecurity.level === "warn") {
+      if (!window.confirm(pendingSecurity.title + "\n\n" + pendingSecurity.sub + "\n\n确定仍要上传吗？（上传后所有人可见）")) return;
     }
 
     uploadBusy = true;
@@ -1659,6 +2046,19 @@
       if (state.serverError) throw new Error("无法连接共享服务器：" + state.serverError);
       if (getTodayLock()) throw new Error("你今天已上传过 1 次，每人每天上限 1 次，明天再来");
       if (state.today !== todayStr()) { state.today = todayStr(); return refreshData(); }
+    }).then(function(){
+      if (!state.session) throw new Error("登录状态已失效，请重新登录后再上传");
+      return kvGetText(accountKey(state.session.u)).then(function(raw){
+        var rec = null; try{ rec = raw ? JSON.parse(raw) : null; }catch(e){}
+        if (!rec || rec.uid !== state.session.uid) throw new Error("登录状态已失效，请重新登录后再上传");
+        state.accountBan = rec.banUntil || "";
+        var today = state.today || todayStr();
+        if (state.accountBan && today < state.accountBan) throw new Error("该账号因文件超过 200MB 被限制上传，连续 2 天不能上传，" + state.accountBan + " 00:00 恢复");
+        for (var i = 0; i < state.index.length; i++) {
+          var it = state.index[i];
+          if (it && it.date === today && it.uid && it.uid === state.session.uid) throw new Error("该账号今天已上传 1 次（每人每天上限 1 次），明天 00:00 再来");
+        }
+      });
     }).then(function(){
       if (state.remaining <= 0) throw new Error("今日 2 个上传名额已用完，明天再来");
       setProgress(2, "正在抢占今日名额…");
@@ -1696,7 +2096,9 @@
         sha256: hash || "",
         chunks: Math.max(1, Math.ceil(file.size / CHUNK_SIZE)),
         isApk: isApkFile(file),
-        uid: state.uid || ""
+        uid: (state.session && state.session.uid) || state.uid || "",
+        account: (state.session && state.session.u) || "",
+        security: (pendingSecurity && pendingSecurity.level) || "safe"
       };
       if (apkInfo) {
         meta.appName = apkInfo.appName || "";
@@ -1743,7 +2145,7 @@
       setProgress(100, "上传完成 ✓");
       state.me = {
         id: meta.id, name: meta.name, appName: meta.appName || "",
-        packageName: meta.packageName || "", ts: meta.ts, date: meta.date, uid: state.uid
+        packageName: meta.packageName || "", ts: meta.ts, date: meta.date, uid: meta.uid
       };
       saveMe(state.me);
       success = true;
@@ -1794,10 +2196,15 @@
       });
     }
     hook("apkAppDl", "self");
-    hook("apkDlLink", "uploader");
   }
 
   function bindEvents(){
+    $("loginBtn").addEventListener("click", doLogin);
+    $("registerBtn").addEventListener("click", doRegister);
+    $("logoutBtn").addEventListener("click", doLogout);
+    $("authPass").addEventListener("keydown", function(e){ if (e.key === "Enter") { e.preventDefault(); doLogin(); } });
+    $("authUser").addEventListener("keydown", function(e){ if (e.key === "Enter") { e.preventDefault(); $("authPass").focus(); } });
+
     var input = $("fileInput");
     var dz = $("dropZone");
 
@@ -1896,8 +2303,13 @@
     state.today = todayStr();
     state.uid = getUid();
     state.me = loadMe();
+    state.session = loadSession();
     renderAll();
-    refreshData().then(renderAll);
+    refreshData().then(function(){
+      refreshSession();
+      renderAll();
+    });
+    if (state.session) refreshSession();
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
