@@ -549,7 +549,7 @@
   </details>
 
   <footer>
-    纯静态页面 · 全站共享资源库 · 上传前自动安全检测 · 上传内容由访客提供
+    纯静态页面 · 全站共享资源库 · 上传前自动安全检测 · 上传内容由访客提供 · 版本 v4（账号版）
   </footer>
 </div>
 
@@ -732,15 +732,16 @@
   // 返回“今天”的锁定信息：今天已上传过，或处于超限禁传期（连续 2 天）则返回记录，否则返回 null
   function getTodayLock(){
     var today = state.today || todayStr();
-    if (state.me) {
+    var acctUid = state.session ? state.session.uid : "";
+    // 规则按账号计算：只有“当前登录账号自己”的本机记录才生效，旧版按设备记的旧标记不再干扰新账号
+    if (acctUid && state.me && !state.me.cookieOnly && state.me.uid === acctUid) {
       if (state.me.date === today) return state.me;
       if (state.me.oversize && state.me.lockUntil && today < state.me.lockUntil) return state.me;
     }
-    var acctUid = state.session ? state.session.uid : "";
-    if (state.uid || acctUid) {
+    if (acctUid) {
       for (var i = 0; i < state.index.length; i++) {
         var it = state.index[i];
-        if (it && it.date === today && it.uid && (it.uid === state.uid || (acctUid && it.uid === acctUid))) {
+        if (it && it.date === today && it.uid === acctUid) {
           return { id: it.id, name: it.name, appName: it.appName || "", date: it.date, ts: it.ts };
         }
       }
@@ -1919,7 +1920,7 @@
     if (file.size > MAX_FILE_SIZE) {
       // 超过 200MB：拒绝上传，并且本机连续 2 天不能再上传
       var lockUntil1 = datePlusDaysStr(2);
-      var oversizeMe = { date: todayStr(), id: "oversize-" + genId(), name: file.name || "未命名文件", appName: "", oversize: true, lockUntil: lockUntil1 };
+      var oversizeMe = { date: todayStr(), id: "oversize-" + genId(), name: file.name || "未命名文件", appName: "", oversize: true, lockUntil: lockUntil1, uid: (state.session && state.session.uid) || "" };
       saveMe(oversizeMe);
       state.me = oversizeMe;
       applyAccountBan(lockUntil1);
@@ -2020,7 +2021,7 @@
     if (getTodayLock()) { toast("你今天已上传过 1 次，每人每天上限 1 次，明天再来", "err"); return; }
     if (file.size > MAX_FILE_SIZE) {
       var lockUntil2 = datePlusDaysStr(2);
-      var ov = { date: todayStr(), id: "oversize-" + genId(), name: file.name || "未命名文件", appName: "", oversize: true, lockUntil: lockUntil2 };
+      var ov = { date: todayStr(), id: "oversize-" + genId(), name: file.name || "未命名文件", appName: "", oversize: true, lockUntil: lockUntil2, uid: (state.session && state.session.uid) || "" };
       saveMe(ov); state.me = ov; applyAccountBan(lockUntil2); resetPending(); renderAll();
       toast("文件超过 " + fmtBytes(MAX_FILE_SIZE) + " 上限，连续 2 天不能上传（含今天），" + lockUntil2 + " 00:00 恢复", "err");
       return;
