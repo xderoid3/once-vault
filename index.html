@@ -1,0 +1,1875 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Once Vault · 每日限 2 人上传的共享资源库</title>
+<meta name="description" content="托管在 GitHub Pages 的静态资源共享页：每天开放 2 个上传名额，每人每天上限 1 次，支持 APK 自动解析、搜索与下载。">
+<style>
+  :root{
+    --bg:#080a14;
+    --card:rgba(255,255,255,.045);
+    --line:rgba(255,255,255,.10);
+    --line-strong:rgba(255,255,255,.18);
+    --text:#eef1ff;
+    --muted:#98a0c0;
+    --accent:#7c5cff;
+    --accent-2:#00d4ff;
+    --ok:#2ee6a6;
+    --warn:#ffb84d;
+    --danger:#ff5c7a;
+    --radius:22px;
+    --font:"PingFang SC","HarmonyOS Sans SC","MiSans","Microsoft YaHei","Noto Sans SC",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    --mono:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    min-height:100vh;font-family:var(--font);color:var(--text);background:var(--bg);
+    overflow-x:hidden;-webkit-font-smoothing:antialiased;position:relative;
+  }
+  body::before,body::after{
+    content:"";position:fixed;border-radius:50%;filter:blur(110px);pointer-events:none;z-index:0;
+  }
+  body::before{width:620px;height:620px;left:-180px;top:-220px;background:radial-gradient(circle,rgba(124,92,255,.45),transparent 65%)}
+  body::after{width:560px;height:560px;right:-160px;bottom:-220px;background:radial-gradient(circle,rgba(0,212,255,.30),transparent 65%)}
+  .grid-overlay{
+    position:fixed;inset:0;z-index:0;pointer-events:none;
+    background-image:linear-gradient(rgba(255,255,255,.028) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.028) 1px,transparent 1px);
+    background-size:46px 46px;
+    mask-image:radial-gradient(ellipse at 50% 30%,#000 20%,transparent 78%);
+    -webkit-mask-image:radial-gradient(ellipse at 50% 30%,#000 20%,transparent 78%);
+  }
+  .wrap{position:relative;z-index:1;max-width:980px;margin:0 auto;padding:24px 18px 64px;display:flex;flex-direction:column;gap:24px}
+
+  /* 顶栏 */
+  header.topbar{
+    position:sticky;top:0;z-index:20;
+    display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+    padding:12px 16px;background:rgba(10,12,24,.72);border:1px solid var(--line);border-radius:18px;
+    backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  }
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.4px;font-size:15px}
+  .brand .logo{
+    width:32px;height:32px;border-radius:10px;display:grid;place-items:center;flex:none;
+    background:linear-gradient(135deg,var(--accent),var(--accent-2));box-shadow:0 6px 20px rgba(124,92,255,.45);
+  }
+  .brand .logo svg{width:18px;height:18px}
+  .top-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .pill{
+    display:inline-flex;align-items:center;gap:7px;font-size:12.5px;color:#d7dcff;
+    padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.03);white-space:nowrap;
+  }
+  .pill .dot{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 10px var(--ok)}
+  .pill.offline .dot{background:var(--danger);box-shadow:0 0 10px var(--danger)}
+  .pill.quota b{color:#9fe8ff}
+  .pill.quota.empty b{color:#ffcf8a}
+
+  /* Hero */
+  .hero{text-align:center;padding:16px 8px 2px}
+  .hero .eyebrow{
+    display:inline-flex;align-items:center;gap:8px;font-size:13px;color:#c9c2ff;
+    padding:6px 14px;border-radius:999px;border:1px solid rgba(124,92,255,.35);background:rgba(124,92,255,.12);margin-bottom:16px;
+  }
+  .hero h1{
+    font-size:clamp(28px,5.2vw,44px);line-height:1.2;font-weight:800;letter-spacing:.5px;
+    background:linear-gradient(100deg,#ffffff 10%,#b9a8ff 48%,#6fe6ff 90%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;margin-bottom:12px;
+  }
+  .hero p{color:var(--muted);font-size:15px;line-height:1.8;max-width:640px;margin:0 auto}
+  .hero p b{color:#d9def7;font-weight:600}
+
+  /* 卡片通用 */
+  .card{
+    position:relative;background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.025));
+    border:1px solid var(--line);border-radius:var(--radius);padding:24px;
+    backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+    box-shadow:0 24px 70px rgba(0,0,0,.45);overflow:hidden;
+  }
+  .card::before{
+    content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;
+    background:linear-gradient(140deg,rgba(124,92,255,.55),transparent 30%,transparent 70%,rgba(0,212,255,.45));
+    -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+    -webkit-mask-composite:xor;mask-composite:exclude;opacity:.65;
+  }
+  .card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px;flex-wrap:wrap}
+  .card-title{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:700}
+  .card-title .step{
+    width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font-size:13px;font-weight:800;color:#fff;
+    background:linear-gradient(135deg,var(--accent),#5a7bff);flex:none;
+  }
+  .tag{font-size:12px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:var(--muted);background:rgba(255,255,255,.03);white-space:nowrap}
+
+  /* 锁定 / 提示横幅 */
+  .lock-banner{
+    display:none;align-items:center;gap:12px;padding:14px 16px;border-radius:16px;
+    background:linear-gradient(135deg,rgba(46,230,166,.12),rgba(0,212,255,.08));
+    border:1px solid rgba(46,230,166,.32);
+  }
+  .lock-banner .lock-ico{
+    width:40px;height:40px;border-radius:12px;flex:none;display:grid;place-items:center;
+    background:rgba(46,230,166,.18);border:1px solid rgba(46,230,166,.35);
+  }
+  .lock-banner .lock-ico svg{width:20px;height:20px}
+  .lock-banner .lb-text{display:flex;flex-direction:column;gap:3px;min-width:0}
+  .lock-banner .lb-title{font-size:14px;font-weight:700;color:#9ff5d4}
+  .lock-banner .lb-sub{font-size:12.5px;color:#8fd9c2;line-height:1.6;word-break:break-all}
+  .lock-banner.warn{background:rgba(255,184,77,.08);border-color:rgba(255,184,77,.3)}
+  .lock-banner.warn .lock-ico{background:rgba(255,184,77,.16);border-color:rgba(255,184,77,.35)}
+  .lock-banner.warn .lb-title{color:#ffd28a}
+  .lock-banner.warn .lb-sub{color:#e2b67a}
+
+  /* 拖拽区 */
+  .dropzone{
+    position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;
+    padding:40px 18px;text-align:center;cursor:pointer;
+    border:1.5px dashed rgba(124,92,255,.5);border-radius:18px;background:rgba(124,92,255,.06);
+    transition:.22s ease;outline:none;
+  }
+  .dropzone:hover,.dropzone:focus-visible,.dropzone.dragover{
+    border-color:var(--accent-2);background:rgba(0,212,255,.09);transform:translateY(-2px);
+    box-shadow:0 12px 36px rgba(0,212,255,.12);
+  }
+  .dropzone .dz-icon{
+    width:60px;height:60px;border-radius:18px;display:grid;place-items:center;
+    background:linear-gradient(135deg,rgba(124,92,255,.28),rgba(0,212,255,.22));border:1px solid rgba(255,255,255,.14);
+  }
+  .dropzone .dz-icon svg{width:28px;height:28px}
+  .dropzone .dz-main{font-size:16px;font-weight:600}
+  .dropzone .dz-sub{font-size:13px;color:var(--muted);line-height:1.7}
+  .dropzone .dz-sub code{font-family:var(--mono);color:#9fe8ff;background:rgba(0,212,255,.1);padding:1px 6px;border-radius:6px;font-size:12px}
+  .dropzone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
+
+  /* 待确认 */
+  .pending{margin-top:16px;display:none;flex-direction:column;gap:12px;animation:rise .3s ease}
+  .pending.show{display:flex}
+  .file-row{
+    display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:16px;
+    background:rgba(255,255,255,.045);border:1px solid var(--line);
+  }
+  .file-ico{
+    width:44px;height:44px;border-radius:13px;flex:none;display:grid;place-items:center;
+    background:linear-gradient(135deg,rgba(124,92,255,.3),rgba(0,212,255,.22));border:1px solid rgba(255,255,255,.12);
+  }
+  .file-ico svg{width:21px;height:21px}
+  .file-info{min-width:0;flex:1;display:flex;flex-direction:column;gap:4px}
+  .file-info .fname{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .file-info .fmeta{font-size:12px;color:var(--muted);display:flex;gap:10px;flex-wrap:wrap}
+  .btn{
+    appearance:none;border:none;cursor:pointer;font-family:inherit;font-size:14px;font-weight:600;
+    padding:13px 20px;border-radius:14px;display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    transition:.18s ease;white-space:nowrap;
+  }
+  .btn svg{width:17px;height:17px;flex:none}
+  .btn-primary{
+    color:#fff;background:linear-gradient(135deg,var(--accent),#4d8bff 55%,var(--accent-2));
+    box-shadow:0 10px 28px rgba(102,108,255,.4);flex:1;
+  }
+  .btn-primary:hover{filter:brightness(1.1);transform:translateY(-1px)}
+  .btn-ghost{color:#cfd5f5;background:rgba(255,255,255,.05);border:1px solid var(--line)}
+  .btn-ghost:hover{background:rgba(255,255,255,.1);border-color:var(--line-strong)}
+  .btn:disabled{opacity:.5;cursor:not-allowed;transform:none!important;filter:none!important}
+  .btn-row{display:flex;gap:12px;flex-wrap:wrap}
+
+  .warn-note{
+    display:flex;gap:10px;align-items:flex-start;font-size:12.5px;line-height:1.7;color:#ffdca8;
+    background:rgba(255,184,77,.08);border:1px solid rgba(255,184,77,.25);border-radius:12px;padding:10px 14px;
+  }
+  .warn-note svg{width:16px;height:16px;flex:none;margin-top:2px;margin-right:2px}
+
+  /* 进度条 */
+  .progress{display:none;flex-direction:column;gap:8px;margin-top:2px}
+  .progress.show{display:flex}
+  .progress .bar{height:8px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden;position:relative}
+  .progress .bar i{
+    position:absolute;left:0;top:0;bottom:0;width:0%;border-radius:999px;
+    background:linear-gradient(90deg,var(--accent),var(--accent-2));transition:width .25s ease;
+  }
+  .progress .ptext{font-size:12.5px;color:var(--muted);text-align:center}
+
+  /* APK 信息卡 */
+  .apk-card{display:flex;align-items:center;gap:14px;padding:16px 18px;width:100%}
+  .apk-icon{
+    width:64px;height:64px;border-radius:16px;flex:none;overflow:hidden;display:grid;place-items:center;
+    background:linear-gradient(135deg,rgba(124,92,255,.25),rgba(0,212,255,.18));border:1px solid rgba(255,255,255,.14);
+  }
+  .apk-icon img{width:100%;height:100%;object-fit:cover;display:block}
+  .apk-icon svg{width:30px;height:30px}
+  .apk-main{display:flex;flex-direction:column;gap:5px;min-width:0;flex:1;text-align:left}
+  .apk-name{font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3}
+  .apk-pkg{font-size:12px;color:var(--muted);font-family:var(--mono);word-break:break-all;line-height:1.5}
+  .chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:2px}
+  .chip{font-size:11.5px;padding:3px 9px;border-radius:999px;background:rgba(124,92,255,.16);border:1px solid rgba(124,92,255,.35);color:#cfc8ff;white-space:nowrap}
+  .chip.cyan{background:rgba(0,212,255,.1);border-color:rgba(0,212,255,.32);color:#9fe8ff}
+  .apk-mini{display:none;align-items:center;gap:12px;padding:10px 14px;border-radius:14px;background:rgba(124,92,255,.08);border:1px solid rgba(124,92,255,.28)}
+  .apk-mini.show{display:flex}
+  .apk-mini .apk-icon{width:44px;height:44px;border-radius:12px}
+  .apk-mini .apk-icon svg{width:22px;height:22px}
+  .apk-mini .apk-name{font-size:14px}
+  .apk-mini .apk-pkg{font-size:11.5px;font-family:inherit}
+  .spinner{width:16px;height:16px;border-radius:50%;border:2px solid rgba(255,255,255,.15);border-top-color:var(--accent-2);animation:spin .8s linear infinite;flex:none}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* 搜索栏 */
+  .search-row{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+  .search-box{
+    position:relative;flex:1;min-width:200px;display:flex;align-items:center;
+    background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:14px;
+    transition:.18s ease;
+  }
+  .search-box:focus-within{border-color:rgba(0,212,255,.55);box-shadow:0 0 0 3px rgba(0,212,255,.1)}
+  .search-box .s-ico{position:absolute;left:13px;width:17px;height:17px;pointer-events:none;opacity:.7}
+  .search-box input{
+    width:100%;background:transparent;border:none;outline:none;color:var(--text);
+    font-family:inherit;font-size:14px;padding:13px 40px 13px 40px;
+  }
+  .search-box input::placeholder{color:#7b83a3}
+  .search-box input::-webkit-search-cancel-button,
+  .search-box input::-webkit-search-decoration{-webkit-appearance:none;display:none}
+  .search-box .s-clear{
+    position:absolute;right:8px;width:28px;height:28px;border-radius:50%;border:none;cursor:pointer;
+    background:rgba(255,255,255,.08);color:#cfd5f5;display:none;align-items:center;justify-content:center;font-size:14px;
+  }
+  .search-box .s-clear.show{display:flex}
+  .search-box .s-clear:hover{background:rgba(255,255,255,.16)}
+
+  /* 资源列表 */
+  .file-list{display:flex;flex-direction:column;gap:12px;min-height:80px}
+  .item-card{
+    display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:16px;
+    background:rgba(255,255,255,.04);border:1px solid var(--line);transition:.18s ease;flex-wrap:wrap;
+  }
+  .item-card:hover{border-color:rgba(124,92,255,.5);background:rgba(124,92,255,.06)}
+  .item-icon{
+    width:54px;height:54px;border-radius:14px;flex:none;overflow:hidden;display:grid;place-items:center;
+    background:linear-gradient(135deg,rgba(124,92,255,.25),rgba(0,212,255,.16));border:1px solid rgba(255,255,255,.12);
+  }
+  .item-icon img{width:100%;height:100%;object-fit:cover;display:block}
+  .item-icon svg{width:26px;height:26px}
+  .item-main{flex:1;min-width:150px;display:flex;flex-direction:column;gap:4px}
+  .item-title{font-size:15px;font-weight:700;word-break:break-all;line-height:1.4}
+  .item-sub{font-size:12px;color:var(--muted);font-family:var(--mono);word-break:break-all;line-height:1.45}
+  .item-dl-btn{flex:none;padding:11px 18px;font-size:13.5px}
+  .empty-state{
+    display:flex;flex-direction:column;align-items:center;gap:10px;padding:38px 16px;text-align:center;color:var(--muted);font-size:13.5px;line-height:1.7;
+  }
+  .empty-state svg{width:42px;height:42px;opacity:.55}
+  .empty-state .em-main{color:#cfd5f5;font-size:14.5px;font-weight:600}
+
+  /* 特性 */
+  .features{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+  .feature{
+    background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:18px;padding:18px;
+    display:flex;flex-direction:column;gap:10px;transition:.2s ease;
+  }
+  .feature:hover{transform:translateY(-3px);border-color:rgba(124,92,255,.45);background:rgba(124,92,255,.06)}
+  .feature .fi{
+    width:40px;height:40px;border-radius:12px;display:grid;place-items:center;
+    background:linear-gradient(135deg,rgba(124,92,255,.25),rgba(0,212,255,.18));border:1px solid rgba(255,255,255,.1);
+  }
+  .feature .fi svg{width:20px;height:20px}
+  .feature h3{font-size:14.5px;font-weight:700}
+  .feature p{font-size:12.5px;color:var(--muted);line-height:1.75}
+
+  /* 折叠说明 */
+  details.info{background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+  details.info summary{
+    cursor:pointer;padding:15px 18px;font-size:13.5px;font-weight:600;color:#cfd5f5;
+    list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;user-select:none;
+  }
+  details.info summary::-webkit-details-marker{display:none}
+  details.info summary::after{content:"＋";font-size:16px;color:var(--muted);transition:.2s}
+  details.info[open] summary::after{content:"－"}
+  details.info .info-body{
+    padding:14px 18px 16px;font-size:12.5px;color:var(--muted);line-height:1.9;border-top:1px solid var(--line);
+  }
+  details.info .info-body p+p{margin-top:8px}
+  details.info .info-body b{color:#d9def7}
+  details.info .info-body code{font-family:var(--mono);font-size:11.5px;color:#9fe8ff;background:rgba(0,212,255,.1);padding:1px 5px;border-radius:5px}
+
+  footer{text-align:center;font-size:12px;color:#6f7796;line-height:1.9;padding-top:4px}
+  footer b{color:#aab2d0}
+
+  /* Toast */
+  #toastBox{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);z-index:99;display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none;max-width:92vw}
+  .toast{
+    padding:12px 22px;border-radius:999px;font-size:13.5px;font-weight:600;color:#fff;
+    background:rgba(24,28,52,.95);border:1px solid var(--line-strong);
+    box-shadow:0 12px 40px rgba(0,0,0,.5);backdrop-filter:blur(12px);
+    animation:toastIn .28s ease;max-width:92vw;text-align:center;
+  }
+  .toast.ok{border-color:rgba(46,230,166,.5);color:#9ff5d4}
+  .toast.err{border-color:rgba(255,92,122,.5);color:#ffb3c1}
+  .toast.out{animation:toastOut .25s ease forwards}
+
+  @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes toastIn{from{opacity:0;transform:translateY(12px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
+  @keyframes toastOut{to{opacity:0;transform:translateY(10px) scale(.96)}}
+
+  @media (max-width:560px){
+    .wrap{padding:14px 12px 48px;gap:18px}
+    .card{padding:16px}
+    .dropzone{padding:30px 12px}
+    .hero h1{font-size:26px}
+    .brand{font-size:14px}
+    .btn{padding:12px 14px}
+    .item-card{padding:12px}
+    .item-dl-btn{width:100%}
+    .item-icon{width:46px;height:46px;border-radius:12px}
+    .apk-card{padding:14px}
+    .apk-icon{width:54px;height:54px;border-radius:14px}
+  }
+</style>
+</head>
+<body>
+<div class="grid-overlay"></div>
+
+<div class="wrap">
+  <!-- ===== 顶栏 ===== -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="3"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+      </span>
+      <span class="bname">Once Vault · 每日两人上传</span>
+    </div>
+    <div class="top-right">
+      <span class="pill quota" id="quotaPill"><span>今日名额</span><b id="quotaPillText">— / 2</b></span>
+      <span class="pill" id="netStatus" title="当前网络状态"><span class="dot"></span><span id="netText">在线</span></span>
+    </div>
+  </header>
+
+  <!-- ===== Hero ===== -->
+  <section class="hero">
+    <div class="eyebrow">⚡ 纯静态页面 · 免费托管 · 全站共享资源库</div>
+    <h1>每天只开放 2 人上传</h1>
+    <p>全站每天只有 <b>2 个上传名额</b>，<b>每人每天上限 1 次</b>（次日 00:00 恢复）。上传的文件自动进入公共资源库，所有人都能<b>搜索</b>和<b>下载</b>；支持 APK 自动解析图标、包名与版本。</p>
+    <div class="btn-row" style="justify-content:center;margin-top:18px">
+      <a class="btn btn-primary" id="apkAppDl" href="once-vault.apk" download="once-vault.apk" style="text-decoration:none">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12"/><path d="m7 11 5 5 5-5"/><path d="M4 20h16"/></svg>
+        <span>下载 APK 客户端（安卓版）</span>
+      </a>
+    </div>
+  </section>
+
+  <!-- ===== 上传卡片 ===== -->
+  <section class="card" id="uploadCard">
+    <div class="card-head">
+      <div class="card-title"><span class="step">1</span><span>上传文件</span></div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end">
+        <span class="tag" id="lockTag">正在连接…</span>
+        <a class="tag" id="apkDlLink" href="once-vault-uploader.apk" download="once-vault-uploader.apk" title="安卓上传端：装到手机里选文件上传，和网页共用同一个资源库" style="text-decoration:none;color:#9fe8ff;border-color:rgba(0,212,255,.38);background:rgba(0,212,255,.1)">⬇ 上传端 APK</a>
+      </div>
+    </div>
+
+    <!-- 本机已上传过 -->
+    <div class="lock-banner" id="meLocked">
+      <span class="lock-ico" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#2ee6a6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="3"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+      </span>
+      <span class="lb-text">
+        <span class="lb-title">今天已上传 1 次 · 每人每天上限 1 次</span>
+        <span class="lb-sub" id="meLockedSub">今天不能再上传了，明天 00:00 自动恢复；上传的文件可在下方搜索与下载。</span>
+      </span>
+    </div>
+
+    <!-- 今日名额已用完 -->
+    <div class="lock-banner warn" id="quotaEmpty">
+      <span class="lock-ico" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#ffb84d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+      </span>
+      <span class="lb-text">
+        <span class="lb-title">今日 2 个上传名额已用完</span>
+        <span class="lb-sub">按北京时间每天 00:00 刷新名额，明天再来；下方资源库仍可正常搜索和下载。</span>
+      </span>
+    </div>
+
+    <!-- 服务器连接异常 -->
+    <div class="lock-banner warn" id="serverBlocked">
+      <span class="lock-ico" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#ffb84d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
+      </span>
+      <span class="lb-text">
+        <span class="lb-title">共享服务器连接异常</span>
+        <span class="lb-sub" id="serverBlockedText">请检查网络后刷新页面试试。</span>
+      </span>
+    </div>
+
+    <!-- 可上传区域 -->
+    <div id="uploadReady">
+      <label class="dropzone" id="dropZone" tabindex="0">
+        <span class="dz-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#cfd5ff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+        </span>
+        <span class="dz-main">拖拽文件到这里，或点击选择文件</span>
+        <span class="dz-sub">支持任意类型 · 支持 <code>.apk</code> 自动解析应用信息 · 确认后上传并消耗 1 个名额</span>
+        <input type="file" id="fileInput" accept="*/*" aria-label="选择文件">
+      </label>
+
+      <div class="pending" id="pendingBox">
+        <div class="file-row">
+          <span class="file-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#cfd5ff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>
+          </span>
+          <span class="file-info">
+            <span class="fname" id="pendingName">—</span>
+            <span class="fmeta"><span id="pendingSize">—</span><span id="pendingType">—</span></span>
+          </span>
+        </div>
+
+        <div class="apk-mini" id="pendingApk"></div>
+
+        <div class="warn-note">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#ffb84d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
+          <span>确认上传后会消耗 <b>今日 1 个全站名额</b>，并且<b>今天不能再上传</b>（每人每天上限 1 次，明天自动恢复）；上传的文件所有人可见、可下载，请勿上传隐私文件。</span>
+        </div>
+
+        <div class="progress" id="progressBox">
+          <div class="bar"><i id="progressFill"></i></div>
+          <div class="ptext" id="progressText">准备中…</div>
+        </div>
+
+        <div class="btn-row" id="confirmBtns">
+          <button class="btn btn-primary" id="confirmBtn" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+            <span>确认上传（消耗 1 个名额）</span>
+          </button>
+          <button class="btn btn-ghost" id="reselectBtn" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
+            <span>重新选择</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 资源库（搜索 + 下载） ===== -->
+  <section class="card" id="libraryCard">
+    <div class="card-head">
+      <div class="card-title"><span class="step">2</span><span>资源库 · 搜索与下载</span></div>
+      <span class="tag" id="totalCount">0 个文件</span>
+    </div>
+
+    <div class="search-row">
+      <div class="search-box">
+        <svg class="s-ico" viewBox="0 0 24 24" fill="none" stroke="#cfd5ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>
+        <input type="search" id="searchInput" placeholder="搜索应用名 / 包名 / 版本 / 文件名…" autocomplete="off" enterkeyhint="search">
+        <button class="s-clear" id="searchClear" type="button" aria-label="清空搜索">✕</button>
+      </div>
+      <button class="btn btn-ghost" id="refreshBtn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
+        <span>刷新</span>
+      </button>
+    </div>
+
+    <div class="file-list" id="fileList"></div>
+  </section>
+
+  <!-- ===== 特性 ===== -->
+  <section class="features">
+    <div class="feature">
+      <span class="fi" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#cfd5ff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4"/><path d="M16 3v4"/><path d="M3 10h18"/></svg></span>
+      <h3>每天限 2 人上传</h3>
+      <p>全站共享名额，按北京时间每天 00:00 重置。名额抢完即止，其他人仍可搜索和下载。</p>
+    </div>
+    <div class="feature">
+      <span class="fi" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#cfd5ff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="3"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
+      <h3>每人每天限 1 次</h3>
+      <p>每个浏览器每天最多成功上传 1 次，次日 00:00 自动恢复，可再次参与抢名额。</p>
+    </div>
+    <div class="feature">
+      <span class="fi" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#cfd5ff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg></span>
+      <h3>搜索 + 直接下载</h3>
+      <p>按应用名、包名、版本、文件名实时搜索，点击下载即可还原原文件保存到手机。</p>
+    </div>
+  </section>
+
+  <!-- ===== 说明 ===== -->
+  <details class="info">
+    <summary>使用说明、限制与 GitHub Pages 部署</summary>
+    <div class="info-body">
+      <p><b>1. 每天 2 个名额怎么算：</b>按北京时间（UTC+8）自然日计算，全站每天最多成功上传 2 个文件，次日 00:00 自动刷新。上传前会先在共享服务器上抢占名额，抢完即提示“今日名额已用完”。</p>
+      <p><b>2. 每人每天上限 1 次：</b>同一浏览器每天最多成功上传 1 个文件，次日 00:00 自动恢复（本地标记 + Cookie 备份 + 上传记录中的设备 ID 三重判断）。换浏览器、换设备或清除站点数据会被视为新的访客，但全站每日 2 个名额的限制依然生效。</p>
+      <p><b>3. 文件存在哪里：</b>这是一个纯静态 GitHub Pages 页面，没有自己的服务器。数据保存在免费公共键值云 <code>kvdb.io</code> 的共享桶里：文件本体按 1MB 分块存放，索引、图标和名额记录也存于同一桶中，所以所有访客看到的是同一份资源库。</p>
+      <p><b>4. 稳定性说明（如实告知）：</b>kvdb.io 免费桶的键长时间不被访问（约 30 天）可能被回收，且服务本身没有可用性承诺，偶尔可能变慢或失败。页面每次打开会自动读取索引为它续期；若想让文件长期保留（例如超过 140 天），需要有人定期打开页面并下载文件。这属于“可不稳定”的免费方案；如需绝对稳定，请换成自己的服务器或数据库。</p>
+      <p><b>5. 上传限制：</b>单文件建议不超过 100MB（1MB 一块，分块越多上传越慢，也越容易触发 kvdb 的请求频率限制）。APK 会在本地解析图标、应用名、包名、版本与权限数量，解析失败也可作为普通文件上传。</p>
+      <p><b>6. GitHub Pages 部署：</b>新建公开仓库 → 上传本页面的 <code>index.html</code> → 仓库 Settings → Pages → Source 选 <code>Deploy from a branch</code>，分支选 <code>main</code>、目录选 <code>/ (root)</code> → 保存后等 1~2 分钟，通过 <code>https://你的用户名.github.io/仓库名/</code> 访问。GitHub Pages 对公开仓库免费且没有 140 天过期限制。</p>
+      <p><b>7. 手机选择器打不开 APK：</b>如果所在 App 的内置浏览器只弹出“相机 / 录音 / 照片”选项，请点击右上角菜单选择“在浏览器中打开”（或复制链接到 Chrome / 系统浏览器），即可调起文件管理器选择 APK 或其他文件。也可以下载上传卡片右上角的 <code>⬇ 上传端 APK</code>（同目录下的 <code>once-vault-uploader.apk</code>，部署时需和 <code>index.html</code> 一起放到仓库根目录），装到手机上直接选文件上传，和网页共用同一个资源库与名额规则。</p>
+      <p><b>8. APK 客户端（网页打包版）：</b>页面上方的「下载 APK 客户端」对应同目录下的 <code>once-vault.apk</code>，它把本网页完整打包进了安卓 WebView 壳：打开即是本页面，可直接选文件上传、搜索，点下载会保存到手机「下载」目录；里面的「下载 APK」「上传端 APK」按钮会由客户端把对应安装包保存到手机。部署时把 <code>index.html</code>、<code>once-vault.apk</code>、<code>once-vault-uploader.apk</code> 一起放在仓库根目录即可。</p>
+    </div>
+  </details>
+
+  <footer>
+    纯静态页面 · 全站共享资源库 · 上传内容由访客提供，请勿上传隐私或违法文件
+  </footer>
+</div>
+
+<div id="toastBox" aria-live="polite"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* =====================================================================
+     常量
+     ===================================================================== */
+  var KV_BASE = "https://kvdb.io/N1KGcaxxMTGdpwLFsaxZfC";
+  var KV_INDEX = "index_v2";
+  var DAILY_LIMIT = 2;
+  var SLOT_TTL = 3 * 3600 * 1000;           // 名额占用 3 小时后视为失效
+  var CHUNK_SIZE = 1024 * 1024;              // 1MB 分块
+  var MAX_FILE_SIZE = 100 * 1024 * 1024;     // 单文件上限 100MB
+  var INDEX_MAX = 1000;                      // 索引最多保留条数
+  var LS_ME = "onceVaultV2_me";
+  var COOKIE_ME = "onceVaultV2_me";
+  var LS_UID = "onceVaultV2_uid";
+  var TEXT_PREVIEW_LIMIT = 200 * 1024;
+  var HASH_SIZE_LIMIT = 400 * 1024 * 1024;
+
+  var $ = function(id){ return document.getElementById(id); };
+
+  /* =====================================================================
+     基础工具
+     ===================================================================== */
+  function fmtBytes(n){
+    if (n === 0) return "0 B";
+    if (n === null || n === undefined || isNaN(n)) return "—";
+    var units = ["B","KB","MB","GB","TB"];
+    var i = Math.floor(Math.log(n) / Math.log(1024));
+    if (i >= units.length) i = units.length - 1;
+    var v = n / Math.pow(1024, i);
+    return (i === 0 ? v : v.toFixed(v >= 100 ? 0 : v >= 10 ? 1 : 2)) + " " + units[i];
+  }
+  function fmtTime(ts){
+    try{
+      var d = new Date(ts);
+      function p(x){ return x < 10 ? "0" + x : "" + x; }
+      return d.getFullYear() + "-" + p(d.getMonth()+1) + "-" + p(d.getDate()) + " " + p(d.getHours()) + ":" + p(d.getMinutes());
+    }catch(e){ return "—"; }
+  }
+  function esc(s){
+    return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+  }
+  function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+  // 并发池：按并发数依次执行异步任务，任意一个失败则整体 reject
+  function runPool(total, concurrency, worker){
+    return new Promise(function(resolve, reject){
+      var next = 0, active = 0, done = 0, failed = false;
+      if (total <= 0) { resolve(); return; }
+      function launch(){
+        if (failed) return;
+        if (done >= total) { resolve(); return; }
+        while (active < concurrency && next < total) {
+          (function(idx){
+            active++;
+            var p;
+            try { p = worker(idx); } catch(e){ failed = true; reject(e); return; }
+            Promise.resolve(p).then(function(){
+              active--; done++;
+              if (failed) return;
+              if (done >= total) resolve();
+              else launch();
+            }, function(err){
+              if (failed) return;
+              failed = true;
+              reject(err);
+            });
+          })(next++);
+        }
+      }
+      launch();
+    });
+  }
+  function genId(){
+    var rnd = "";
+    try{
+      var arr = new Uint8Array(4);
+      (window.crypto || window.msCrypto).getRandomValues(arr);
+      for (var i = 0; i < arr.length; i++) rnd += ("0" + arr[i].toString(16)).slice(-2);
+    }catch(e){ rnd = Math.random().toString(16).slice(2, 10); }
+    return Date.now().toString(36) + rnd.slice(0, 6);
+  }
+  function todayStr(){
+    try{
+      var parts = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
+      var y = "", m = "", d = "";
+      for (var i = 0; i < parts.length; i++) {
+        if (parts[i].type === "year") y = parts[i].value;
+        if (parts[i].type === "month") m = parts[i].value;
+        if (parts[i].type === "day") d = parts[i].value;
+      }
+      return y + "-" + m + "-" + d;
+    }catch(e){
+      var dt = new Date(Date.now() + 8 * 3600 * 1000);
+      var p = function(x){ return x < 10 ? "0" + x : "" + x; };
+      return dt.getUTCFullYear() + "-" + p(dt.getUTCMonth() + 1) + "-" + p(dt.getUTCDate());
+    }
+  }
+  function toast(msg, type){
+    var box = $("toastBox");
+    var el = document.createElement("div");
+    el.className = "toast" + (type ? " " + type : "");
+    el.textContent = msg;
+    box.appendChild(el);
+    setTimeout(function(){
+      el.classList.add("out");
+      setTimeout(function(){ if (el.parentNode) el.parentNode.removeChild(el); }, 300);
+    }, 2600);
+  }
+
+  /* =====================================================================
+     本地“每人每天上限 1 次”标记（按北京时间自然日，次日自动恢复）
+     ===================================================================== */
+  function writeCookie(name, value, days){
+    try{ document.cookie = name + "=" + encodeURIComponent(value) + "; path=/; max-age=" + Math.round((days || 2) * 86400) + "; SameSite=Lax"; }catch(e){}
+  }
+  function readCookie(name){
+    try{
+      var m = document.cookie.match(new RegExp("(?:^|; )" + name + "=([^;]*)"));
+      return m ? decodeURIComponent(m[1]) : null;
+    }catch(e){ return null; }
+  }
+  function loadMe(){
+    try{
+      var raw = localStorage.getItem(LS_ME);
+      if (raw) {
+        var o = null;
+        try { o = JSON.parse(raw); } catch(e){ o = null; }
+        if (o && o.date) return o;
+      }
+    }catch(e){}
+    var c = readCookie(COOKIE_ME);
+    if (c === todayStr()) return { cookieOnly: true, date: c };
+    return null;
+  }
+  function saveMe(me){
+    try{ localStorage.setItem(LS_ME, JSON.stringify(me)); }catch(e){}
+    writeCookie(COOKIE_ME, me.date || todayStr(), 2);
+  }
+  function getUid(){
+    try{
+      var u = localStorage.getItem(LS_UID);
+      if (u) return u;
+    }catch(e){}
+    var id = "u" + genId();
+    try{ localStorage.setItem(LS_UID, id); }catch(e){}
+    return id;
+  }
+  // 返回“今天”的锁定信息：今天已上传过则返回记录，否则返回 null（昨天的不算）
+  function getTodayLock(){
+    var today = state.today || todayStr();
+    if (state.me && state.me.date === today) return state.me;
+    if (state.uid) {
+      for (var i = 0; i < state.index.length; i++) {
+        var it = state.index[i];
+        if (it && it.date === today && it.uid && it.uid === state.uid) {
+          return { id: it.id, name: it.name, appName: it.appName || "", date: it.date, ts: it.ts };
+        }
+      }
+    }
+    return null;
+  }
+
+  /* =====================================================================
+     kvdb.io 共享存储封装
+     ===================================================================== */
+  function kvUrl(key){ return KV_BASE + "/" + encodeURIComponent(key); }
+  // GET 统一加时间戳参数，绕过 CDN / 浏览器对 404 或旧值的缓存
+  function kvGetUrl(key){ return kvUrl(key) + "?_t=" + Date.now() + Math.floor(Math.random() * 100000); }
+
+  function kvGetText(key){
+    return fetch(kvGetUrl(key), { cache: "no-store" }).then(function(r){
+      if (r.status === 404) return null;
+      if (!r.ok) throw new Error("读取失败(" + r.status + ")");
+      return r.text();
+    });
+  }
+  function kvGetBuf(key){
+    return fetch(kvGetUrl(key), { cache: "no-store" }).then(function(r){
+      if (r.status === 404) return null;
+      if (!r.ok) throw new Error("读取失败(" + r.status + ")");
+      return r.arrayBuffer();
+    });
+  }
+  function kvPutText(key, text){
+    return fetch(kvUrl(key), { method: "PUT", body: text, headers: { "Content-Type": "text/plain;charset=utf-8" } }).then(function(r){
+      if (!r.ok) throw new Error("写入失败(" + r.status + ")");
+      return true;
+    });
+  }
+  function kvPutBlob(key, blob){
+    return fetch(kvUrl(key), { method: "PUT", body: blob, headers: { "Content-Type": "application/octet-stream" } }).then(function(r){
+      if (!r.ok) throw new Error("上传失败(" + r.status + ")");
+      return true;
+    });
+  }
+  function kvDelete(key){
+    return fetch(kvUrl(key), { method: "DELETE" }).catch(function(){});
+  }
+
+  /* =====================================================================
+     全局状态
+     ===================================================================== */
+  var state = {
+    index: [],
+    remaining: DAILY_LIMIT,
+    today: "",
+    me: null,
+    uid: "",
+    serverError: "",
+    loading: false,
+    query: "",
+    downloading: {}
+  };
+
+  var pendingFile = null;
+  var pendingApkInfo = null;
+  var pendingApkPromise = null;
+  var uploadBusy = false;
+  var claimedSlot = null;
+  var uploadedChunkKeys = [];
+  var uploadedIconKey = null;
+  var uploadedIndexed = false;
+  var iconCache = {};
+
+  /* =====================================================================
+     APK 解析（纯前端：ZIP + 二进制 AndroidManifest.xml + resources.arsc）
+     ===================================================================== */
+  var _utf8dec = null;
+  function utf8Decode(u8){
+    if (!_utf8dec) _utf8dec = new TextDecoder("utf-8");
+    return _utf8dec.decode(u8);
+  }
+  function isApkFile(file){
+    if (!file) return false;
+    return /\.apk$/i.test(file.name || "") || (file.type || "") === "application/vnd.android.package-archive";
+  }
+  function inflateRaw(u8){
+    return new Promise(function(resolve, reject){
+      if (typeof DecompressionStream === "undefined") { reject(new Error("当前浏览器不支持解压 APK")); return; }
+      try{
+        var stream = new Blob([u8]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+        new Response(stream).arrayBuffer().then(function(buf){ resolve(new Uint8Array(buf)); }, reject);
+      }catch(e){ reject(e); }
+    });
+  }
+  function openZip(blob){
+    if (blob.size < 22) return Promise.reject(new Error("文件过小，不是有效的 APK"));
+    return blob.slice(blob.size - Math.min(blob.size, 65557 + 22)).arrayBuffer().then(function(tailBuf){
+      var tu = new Uint8Array(tailBuf);
+      var tv = new DataView(tailBuf);
+      var eocd = -1;
+      for (var i = tu.length - 22; i >= 0; i--) {
+        if (tu[i] === 0x50 && tu[i+1] === 0x4b && tu[i+2] === 0x05 && tu[i+3] === 0x06) { eocd = i; break; }
+      }
+      if (eocd < 0) throw new Error("未找到 ZIP 结束记录，不是有效的 APK");
+      var cdSize = tv.getUint32(eocd + 12, true);
+      var cdOffset = tv.getUint32(eocd + 16, true);
+      if (cdOffset === 0xFFFFFFFF || cdSize === 0xFFFFFFFF) throw new Error("暂不支持 ZIP64 格式的超大 APK");
+      var cdLen = Math.min(cdSize, blob.size - cdOffset);
+      return blob.slice(cdOffset, cdOffset + cdLen).arrayBuffer().then(function(cdBuf){
+        var cv = new DataView(cdBuf);
+        var cu = new Uint8Array(cdBuf);
+        var entries = {};
+        var p = 0;
+        while (p + 46 <= cu.length) {
+          if (cv.getUint32(p, true) !== 0x02014b50) break;
+          var method = cv.getUint16(p + 10, true);
+          var compSize = cv.getUint32(p + 20, true);
+          var uncompSize = cv.getUint32(p + 24, true);
+          var nameLen = cv.getUint16(p + 28, true);
+          var extraLen = cv.getUint16(p + 30, true);
+          var commentLen = cv.getUint16(p + 32, true);
+          var localOffset = cv.getUint32(p + 42, true);
+          if (compSize === 0xFFFFFFFF || uncompSize === 0xFFFFFFFF || localOffset === 0xFFFFFFFF) {
+            throw new Error("暂不支持 ZIP64 格式的超大 APK");
+          }
+          var name = utf8Decode(cu.subarray(p + 46, p + 46 + nameLen));
+          entries[name] = { name: name, method: method, compSize: compSize, uncompSize: uncompSize, localOffset: localOffset };
+          p += 46 + nameLen + extraLen + commentLen;
+        }
+        return { blob: blob, entries: entries };
+      });
+    });
+  }
+  function zipRead(zip, name){
+    var e = zip.entries[name];
+    if (!e) return Promise.resolve(null);
+    return zip.blob.slice(e.localOffset, e.localOffset + 30).arrayBuffer().then(function(lhBuf){
+      if (lhBuf.byteLength < 30) throw new Error("ZIP 局部头损坏");
+      var lv = new DataView(lhBuf);
+      if (lv.getUint32(0, true) !== 0x04034b50) throw new Error("ZIP 局部头签名错误");
+      var nameLen = lv.getUint16(26, true);
+      var extraLen = lv.getUint16(28, true);
+      var start = e.localOffset + 30 + nameLen + extraLen;
+      return zip.blob.slice(start, start + e.compSize).arrayBuffer();
+    }).then(function(buf){
+      var comp = new Uint8Array(buf);
+      if (e.method === 0) return comp;
+      if (e.method === 8) return inflateRaw(comp);
+      throw new Error("不支持的 ZIP 压缩方式：" + e.method);
+    });
+  }
+  function parseStringPool(u8, dv, chunkStart){
+    var headerSize = dv.getUint16(chunkStart + 2, true);
+    var count = dv.getUint32(chunkStart + 8, true);
+    var flags = dv.getUint32(chunkStart + 16, true);
+    var stringsStart = dv.getUint32(chunkStart + 20, true);
+    var isUtf8 = (flags & 0x100) !== 0;
+    var offsets = new Uint32Array(count);
+    for (var i = 0; i < count; i++) offsets[i] = dv.getUint32(chunkStart + headerSize + i * 4, true);
+    var base = chunkStart + stringsStart;
+    return {
+      count: count,
+      get: function(idx){
+        if (idx < 0 || idx >= count) return "";
+        var p = base + offsets[idx];
+        if (p <= 0 || p >= u8.length) return "";
+        try{
+          if (isUtf8) {
+            var l1 = u8[p++]; if (l1 & 0x80) { l1 = ((l1 & 0x7f) << 8) | u8[p++]; }
+            var l2 = u8[p++]; if (l2 & 0x80) { l2 = ((l2 & 0x7f) << 8) | u8[p++]; }
+            return utf8Decode(u8.subarray(p, p + l2));
+          } else {
+            var len = dv.getUint16(p, true); p += 2;
+            if (len & 0x8000) { len = ((len & 0x7fff) << 16) | dv.getUint16(p, true); p += 2; }
+            if (len < 0 || p + len * 2 > u8.length) return "";
+            var out = "";
+            for (var k = 0; k < len; k++) out += String.fromCharCode(dv.getUint16(p + k * 2, true));
+            return out;
+          }
+        }catch(e){ return ""; }
+      }
+    };
+  }
+  function parseAxml(u8){
+    var dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+    if (dv.getUint16(0, true) !== 0x0003) throw new Error("AndroidManifest.xml 不是二进制 XML");
+    var off = dv.getUint16(2, true);
+    var pool = null;
+    var info = {
+      packageName: "", versionName: "", versionNameRef: null, versionCode: null,
+      minSdk: null, targetSdk: null, label: "", labelRef: null,
+      iconRef: null, iconPath: "", permissions: []
+    };
+    function attrText(a){
+      if (!a) return "";
+      if (a.raw) return a.raw;
+      if (a.type === 0x03 && pool) return pool.get(a.data);
+      return "";
+    }
+    function attrInt(a){
+      if (!a) return null;
+      if (a.type === 0x01) return null;
+      if (a.type === 0x10 || a.type === 0x11) return a.data;
+      var s = attrText(a);
+      if (!s) return null;
+      var n = parseInt(s, 10);
+      return isNaN(n) ? null : n;
+    }
+    while (off + 8 <= u8.length) {
+      var cType = dv.getUint16(off, true);
+      var cSize = dv.getUint32(off + 4, true);
+      if (cSize < 8 || off + cSize > u8.length) break;
+      if (cType === 0x0001 && !pool) {
+        pool = parseStringPool(u8, dv, off);
+      } else if (cType === 0x0102 && pool) {
+        var ext = off + 16;
+        var nameIdx = dv.getUint32(ext + 4, true);
+        var attrStart = dv.getUint16(ext + 8, true);
+        var attrSize = dv.getUint16(ext + 10, true) || 20;
+        var attrCount = dv.getUint16(ext + 12, true);
+        var tag = pool.get(nameIdx);
+        var attrs = {};
+        var base = off + 16 + attrStart;
+        for (var i = 0; i < attrCount; i++) {
+          var a = base + i * attrSize;
+          if (a + 20 > u8.length) break;
+          var aName = pool.get(dv.getUint32(a + 4, true));
+          var rawIdx = dv.getUint32(a + 8, true);
+          var raw = "";
+          if (rawIdx !== 0xFFFFFFFF && pool) raw = pool.get(rawIdx);
+          attrs[aName] = { raw: raw, type: u8[a + 15], data: dv.getUint32(a + 16, true) };
+        }
+        if (tag === "manifest") {
+          if (attrs["package"]) info.packageName = attrText(attrs["package"]);
+          if (attrs["versionName"]) {
+            var vn = attrs["versionName"];
+            if (vn.type === 0x01) info.versionNameRef = vn.data;
+            else info.versionName = attrText(vn);
+          }
+          var vc = attrInt(attrs["versionCode"]);
+          if (vc != null) info.versionCode = vc;
+        } else if (tag === "uses-sdk") {
+          var mn = attrInt(attrs["minSdkVersion"]); if (mn != null) info.minSdk = mn;
+          var tg = attrInt(attrs["targetSdkVersion"]); if (tg != null) info.targetSdk = tg;
+        } else if (tag === "application") {
+          var la = attrs["label"];
+          if (la) {
+            if (la.type === 0x01) info.labelRef = la.data;
+            else info.label = attrText(la);
+          }
+          var ia = attrs["icon"];
+          if (ia) {
+            if (ia.type === 0x01) info.iconRef = ia.data;
+            else if (ia.raw) info.iconPath = ia.raw;
+          }
+        } else if (tag === "uses-permission" || tag === "uses-permission-sdk-23") {
+          var pn = attrText(attrs["name"]);
+          if (pn && info.permissions.indexOf(pn) < 0) info.permissions.push(pn);
+        }
+      }
+      off += cSize;
+    }
+    return info;
+  }
+  function parseArsc(u8){
+    var dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+    if (dv.getUint16(0, true) !== 0x0002) throw new Error("resources.arsc 格式错误");
+    var headerSize = dv.getUint16(2, true);
+    var totalSize = Math.min(dv.getUint32(4, true) || u8.length, u8.length);
+    var off = headerSize;
+    var globalPool = null;
+    var packages = {};
+    while (off + 8 <= totalSize) {
+      var cType = dv.getUint16(off, true);
+      var cHeader = dv.getUint16(off + 2, true);
+      var cSize = dv.getUint32(off + 4, true);
+      if (cSize < 8 || off + cSize > totalSize) break;
+      if (cType === 0x0001) {
+        if (!globalPool) globalPool = parseStringPool(u8, dv, off);
+      } else if (cType === 0x0200) {
+        var pkgId = dv.getUint32(off + 8, true);
+        var pkg = { id: pkgId, types: [] };
+        var p = off + cHeader;
+        var end = off + cSize;
+        while (p + 8 <= end) {
+          var t = dv.getUint16(p, true);
+          var ts = dv.getUint32(p + 4, true);
+          if (ts < 8 || p + ts > end) break;
+          if (t === 0x0201) {
+            pkg.types.push({
+              id: u8[p + 8],
+              chunkStart: p,
+              headerSize: dv.getUint16(p + 2, true),
+              entryCount: dv.getUint32(p + 12, true),
+              entriesStart: dv.getUint32(p + 16, true)
+            });
+          }
+          p += ts;
+        }
+        packages[pkgId] = pkg;
+      }
+      off += cSize;
+    }
+    function resolve(resId, depth){
+      depth = depth || 0;
+      if (!resId || depth > 8) return null;
+      var pkgId = (resId >>> 24) & 0xff;
+      var typeId = (resId >>> 16) & 0xff;
+      var entryIdx = resId & 0xffff;
+      var pkg = packages[pkgId];
+      if (!pkg) return null;
+      for (var i = 0; i < pkg.types.length; i++) {
+        var ty = pkg.types[i];
+        if (ty.id !== typeId || entryIdx >= ty.entryCount) continue;
+        var offPos = ty.chunkStart + ty.headerSize + entryIdx * 4;
+        if (offPos + 4 > u8.length) continue;
+        var eOff = dv.getUint32(offPos, true);
+        if (eOff === 0xFFFFFFFF) continue;
+        var ePos = ty.chunkStart + ty.entriesStart + eOff;
+        if (ePos + 16 > u8.length) continue;
+        var eFlags = dv.getUint16(ePos + 2, true);
+        if (eFlags & 0x0001) continue;
+        var vType = u8[ePos + 11];
+        var vData = dv.getUint32(ePos + 12, true);
+        if (vType === 0x03) return globalPool ? { type: "string", value: globalPool.get(vData) } : null;
+        if (vType === 0x01) return resolve(vData, depth + 1);
+        return { type: vType, data: vData };
+      }
+      return null;
+    }
+    return { resolve: resolve };
+  }
+  function parseApk(blob){
+    var zipRef = null;
+    var axml = null;
+    return openZip(blob).then(function(zip){
+      zipRef = zip;
+      if (!zip.entries["AndroidManifest.xml"]) throw new Error("APK 中缺少 AndroidManifest.xml");
+      return zipRead(zip, "AndroidManifest.xml");
+    }).then(function(mBytes){
+      axml = parseAxml(mBytes);
+      if (!zipRef.entries["resources.arsc"]) return null;
+      return zipRead(zipRef, "resources.arsc").catch(function(){ return null; });
+    }).then(function(rBytes){
+      var arsc = null;
+      if (rBytes) { try { arsc = parseArsc(rBytes); } catch(e){ arsc = null; } }
+      function resolveText(ref, fallback){
+        if (!ref) return fallback || "";
+        if (arsc) {
+          try { var r = arsc.resolve(ref); if (r && r.value != null) return String(r.value); } catch(e){}
+        }
+        return fallback || "";
+      }
+      var appName = resolveText(axml.labelRef, axml.label) || "";
+      var versionName = resolveText(axml.versionNameRef, axml.versionName) || "";
+      var iconPath = axml.iconPath || resolveText(axml.iconRef, "");
+      var iconBytes = null, iconMime = "";
+      function tryIcon(path){
+        if (!path) return Promise.resolve(false);
+        path = String(path).replace(/^\/+/, "");
+        if (!/\.(png|webp|jpg|jpeg)$/i.test(path)) return Promise.resolve(false);
+        if (!zipRef.entries[path]) return Promise.resolve(false);
+        return zipRead(zipRef, path).then(function(bytes){
+          if (!bytes || !bytes.length) return false;
+          iconBytes = bytes;
+          iconMime = /\.webp$/i.test(path) ? "image/webp" : /\.jpe?g$/i.test(path) ? "image/jpeg" : "image/png";
+          return true;
+        }).catch(function(){ return false; });
+      }
+      return tryIcon(iconPath).then(function(ok){
+        if (ok) return true;
+        var candidates = Object.keys(zipRef.entries).filter(function(n){
+          return /^res\/(mipmap|drawable)[^/]*\/[^/]+\.(png|webp)$/i.test(n) && /(ic_launcher|app_icon|icon|launcher)/i.test(n);
+        }).sort(function(a, b){
+          function score(n){
+            var s = 0;
+            if (/xxxhdpi/i.test(n)) s += 50; else if (/xxhdpi/i.test(n)) s += 40;
+            else if (/xhdpi/i.test(n)) s += 30; else if (/hdpi/i.test(n)) s += 20; else if (/mdpi/i.test(n)) s += 10;
+            if (/ic_launcher/i.test(n)) s += 15;
+            if (/round/i.test(n)) s -= 5;
+            if (/foreground|background|monochrome/i.test(n)) s -= 25;
+            return s;
+          }
+          return score(b) - score(a);
+        });
+        var chain = Promise.resolve(false);
+        candidates.slice(0, 6).forEach(function(c){
+          chain = chain.then(function(done){ return done ? true : tryIcon(c); });
+        });
+        return chain;
+      }).then(function(){
+        return {
+          appName: appName || axml.packageName || "未知应用",
+          packageName: axml.packageName || "",
+          versionName: versionName,
+          versionCode: axml.versionCode,
+          minSdk: axml.minSdk,
+          targetSdk: axml.targetSdk,
+          permissions: axml.permissions || [],
+          iconBytes: iconBytes,
+          iconMime: iconMime
+        };
+      });
+    });
+  }
+
+  /* =====================================================================
+     APK 展示组件
+     ===================================================================== */
+  var APK_ICON_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="#cfd5ff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9h12v10a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V9z"/><path d="M7 9 5.5 5.8"/><path d="M17 9l1.5-3.2"/><path d="M9.5 13h.01"/><path d="M14.5 13h.01"/></svg>';
+
+  function buildIconEl(info){
+    var wrap = document.createElement("span");
+    wrap.className = "apk-icon";
+    if (info && info.iconBytes && info.iconBytes.length && info.iconMime) {
+      try{
+        var url = URL.createObjectURL(new Blob([info.iconBytes], { type: info.iconMime }));
+        var img = document.createElement("img");
+        img.alt = "应用图标";
+        img.src = url;
+        wrap.appendChild(img);
+        return wrap;
+      }catch(e){}
+    }
+    wrap.innerHTML = APK_ICON_SVG;
+    return wrap;
+  }
+
+  /* =====================================================================
+     共享存储：索引 / 名额
+     ===================================================================== */
+  function loadIndex(){
+    return kvGetText(KV_INDEX).then(function(raw){
+      if (!raw) return [];
+      try{
+        var arr = JSON.parse(raw);
+        return Array.isArray(arr) ? arr : [];
+      }catch(e){ return []; }
+    });
+  }
+
+  function getSlotInfo(date, n){
+    return kvGetText("slot_" + date + "_" + n).then(function(raw){
+      if (!raw) return null;
+      try{
+        var o = JSON.parse(raw);
+        if (o && o.cid) {
+          if (Date.now() - (o.ts || 0) > SLOT_TTL) return null; // 过期视为空闲
+          return o;
+        }
+      }catch(e){}
+      return null;
+    });
+  }
+
+  function claimSlot(date){
+    var cid = genId();
+    var chain = Promise.resolve(null);
+    [1, 2].forEach(function(n){
+      chain = chain.then(function(done){
+        if (done) return done;
+        var key = "slot_" + date + "_" + n;
+        return getSlotInfo(date, n).then(function(cur){
+          if (cur) return null;
+          return kvPutText(key, JSON.stringify({ cid: cid, ts: Date.now() })).then(function(){
+            return sleep(500);
+          }).then(function(){
+            return getSlotInfo(date, n);
+          }).then(function(v){
+            if (v && v.cid === cid) return { slot: n, cid: cid, key: key };
+            return null;
+          }).catch(function(){ return null; });
+        });
+      });
+    });
+    return chain;
+  }
+
+  function releaseSlot(claim){
+    if (!claim) return Promise.resolve();
+    return kvGetText(claim.key).then(function(raw){
+      if (raw) {
+        try { var o = JSON.parse(raw); if (o && o.cid && o.cid !== claim.cid) return; } catch(e){}
+      }
+      return kvDelete(claim.key);
+    }).catch(function(){});
+  }
+
+  function appendIndex(meta){
+    var attempts = 0;
+    function step(){
+      attempts++;
+      return loadIndex().then(function(idx){
+        if (idx.some(function(x){ return x && x.id === meta.id; })) return idx;
+        idx.unshift(meta);
+        if (idx.length > INDEX_MAX) idx.length = INDEX_MAX;
+        return kvPutText(KV_INDEX, JSON.stringify(idx)).then(function(){
+          return sleep(450);
+        }).then(function(){
+          return loadIndex();
+        }).then(function(check){
+          if (check.some(function(x){ return x && x.id === meta.id; })) return check;
+          if (attempts >= 5) throw new Error("资源列表写入失败，请稍后重试");
+          return step();
+        });
+      });
+    }
+    return step();
+  }
+
+  /* =====================================================================
+     刷新数据
+     ===================================================================== */
+  function refreshData(){
+    state.today = todayStr();
+    state.loading = true;
+    return Promise.all([
+      loadIndex(),
+      getSlotInfo(state.today, 1).catch(function(){ return null; }),
+      getSlotInfo(state.today, 2).catch(function(){ return null; })
+    ]).then(function(res){
+      state.index = res[0];
+      var indexToday = 0;
+      for (var i = 0; i < state.index.length; i++) {
+        if (state.index[i] && state.index[i].date === state.today) indexToday++;
+      }
+      var slotUsed = (res[1] ? 1 : 0) + (res[2] ? 1 : 0);
+      var used = Math.max(indexToday, slotUsed);
+      state.remaining = Math.max(0, DAILY_LIMIT - used);
+      state.serverError = "";
+    }).catch(function(err){
+      state.serverError = (err && err.message) ? err.message : "网络连接失败";
+    }).then(function(){
+      state.loading = false;
+    });
+  }
+
+  /* =====================================================================
+     渲染：顶栏 + 上传区
+     ===================================================================== */
+  function renderHeader(){
+    var qt = $("quotaPillText");
+    var pill = $("quotaPill");
+    var lock = getTodayLock();
+    if (lock) {
+      qt.textContent = "今日已传 1/1";
+      pill.classList.remove("empty");
+    } else if (state.serverError) {
+      qt.textContent = "连接异常";
+      pill.classList.remove("empty");
+    } else {
+      qt.textContent = "剩余 " + state.remaining + " / " + DAILY_LIMIT;
+      pill.classList.toggle("empty", state.remaining <= 0);
+    }
+  }
+
+  function renderUploadPanel(){
+    var me = getTodayLock();
+    var hasErr = !!state.serverError;
+
+    $("meLocked").style.display = me ? "flex" : "none";
+    if (me) {
+      var sub = "今天已上传 1 次，每人每天上限 1 次，明天 00:00 自动恢复；上传的文件可在下方搜索与下载。";
+      if (!me.cookieOnly && me.name) {
+        sub = "你今天上传的是「" + (me.appName || me.name) + "」——每人每天上限 1 次，明天 00:00 自动恢复；文件可在下方搜索与下载。";
+      }
+      $("meLockedSub").textContent = sub;
+    }
+
+    var quotaOut = !me && !hasErr && state.remaining <= 0;
+    $("quotaEmpty").style.display = quotaOut ? "flex" : "none";
+
+    var serverBlocked = !me && hasErr;
+    $("serverBlocked").style.display = serverBlocked ? "flex" : "none";
+    if (serverBlocked) {
+      $("serverBlockedText").textContent = "无法连接共享服务器（" + state.serverError + "），请检查网络后点击刷新重试。";
+    }
+
+    var ready = !me && !quotaOut && !serverBlocked;
+    $("uploadReady").style.display = ready ? "block" : "none";
+
+    var tag = $("lockTag");
+    if (me) tag.textContent = "🔒 今日已上传 · 每天限 1 次";
+    else if (state.loading && !state.index.length) tag.textContent = "正在连接…";
+    else if (hasErr) tag.textContent = "⚠️ 服务器连接异常";
+    else if (state.remaining <= 0) tag.textContent = "🚫 今日名额已用完";
+    else tag.textContent = "🔓 今日剩余 " + state.remaining + " / " + DAILY_LIMIT;
+  }
+
+  /* =====================================================================
+     渲染：资源库列表 + 搜索
+     ===================================================================== */
+  function matchItem(it, q){
+    var fields = [it.appName, it.packageName, it.name, it.versionName, it.date, it.versionCode, it.id];
+    for (var i = 0; i < fields.length; i++) {
+      if (fields[i] !== undefined && fields[i] !== null && String(fields[i]).toLowerCase().indexOf(q) >= 0) return true;
+    }
+    if (q === "apk" && it.isApk) return true;
+    return false;
+  }
+
+  function applyIcon(container, dataUrl){
+    if (!dataUrl) return;
+    try{
+      container.innerHTML = "";
+      var img = document.createElement("img");
+      img.alt = "";
+      img.src = dataUrl;
+      container.appendChild(img);
+    }catch(e){}
+  }
+
+  function loadIconInto(item, container){
+    if (iconCache[item.id] !== undefined) {
+      if (iconCache[item.id]) applyIcon(container, iconCache[item.id]);
+      return;
+    }
+    kvGetText("icon_" + item.id).then(function(dataUrl){
+      if (dataUrl && dataUrl.indexOf("data:image/") === 0) {
+        iconCache[item.id] = dataUrl;
+        applyIcon(container, dataUrl);
+      } else {
+        iconCache[item.id] = null;
+      }
+    }).catch(function(){});
+  }
+
+  function buildItemCard(item){
+    var card = document.createElement("div");
+    card.className = "item-card";
+
+    var ico = document.createElement("span");
+    ico.className = "item-icon";
+    ico.innerHTML = APK_ICON_SVG;
+    if (item.hasIcon) loadIconInto(item, ico);
+    card.appendChild(ico);
+
+    var main = document.createElement("div");
+    main.className = "item-main";
+    var title = document.createElement("div");
+    title.className = "item-title";
+    title.textContent = item.appName || item.name || "未命名文件";
+    var sub = document.createElement("div");
+    sub.className = "item-sub";
+    sub.textContent = item.packageName || (item.isApk && item.name && item.name !== title.textContent ? item.name : "");
+    var chips = document.createElement("div");
+    chips.className = "chips";
+    function chip(text, cyan){
+      var c = document.createElement("span");
+      c.className = "chip" + (cyan ? " cyan" : "");
+      c.textContent = text;
+      chips.appendChild(c);
+    }
+    if (item.isApk) chip("APK 安装包", true);
+    var ver = "";
+    if (item.versionName) ver = "v" + item.versionName;
+    if (item.versionCode !== undefined && item.versionCode !== null) ver += (ver ? " " : "") + "(" + item.versionCode + ")";
+    if (ver) chip(ver);
+    if (item.minSdk !== undefined && item.minSdk !== null) chip("minSdk " + item.minSdk, true);
+    if (item.permCount) chip("权限 " + item.permCount + " 项");
+    chip(fmtBytes(item.size));
+    if (item.date) chip(item.date, true);
+    main.appendChild(title);
+    if (sub.textContent) main.appendChild(sub);
+    main.appendChild(chips);
+    card.appendChild(main);
+
+    var btn = document.createElement("button");
+    btn.className = "btn btn-primary item-dl-btn";
+    btn.type = "button";
+    btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12"/><path d="m7 11 5 5 5-5"/><path d="M4 20h16"/></svg><span></span>';
+    btn.querySelector("span").textContent = "下载 " + fmtBytes(item.size);
+    btn.addEventListener("click", function(){ handleDownload(item, btn); });
+    card.appendChild(btn);
+
+    return card;
+  }
+
+  function buildEmptyState(mainText, subText, withRetry){
+    var box = document.createElement("div");
+    box.className = "empty-state";
+    box.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6"/><path d="M9 17h4"/></svg>';
+    var m = document.createElement("div"); m.className = "em-main"; m.textContent = mainText;
+    box.appendChild(m);
+    if (subText) {
+      var s = document.createElement("div"); s.textContent = subText;
+      box.appendChild(s);
+    }
+    if (withRetry) {
+      var b = document.createElement("button");
+      b.className = "btn btn-ghost"; b.type = "button"; b.style.flex = "none"; b.textContent = "重新加载";
+      b.addEventListener("click", function(){ refreshData().then(renderAll); });
+      box.appendChild(b);
+    }
+    return box;
+  }
+
+  function renderLibrary(){
+    var listEl = $("fileList");
+    var q = state.query.trim().toLowerCase();
+    var all = state.index.filter(function(it){ return it && it.id; });
+    all.sort(function(a, b){ return (b.ts || 0) - (a.ts || 0); });
+    var total = all.length;
+    var items = q ? all.filter(function(it){ return matchItem(it, q); }) : all;
+
+    $("totalCount").textContent = total + " 个文件 · 今日剩余 " + (state.serverError ? "?" : state.remaining) + " 名额";
+
+    while (listEl.firstChild) listEl.removeChild(listEl.firstChild);
+
+    if (state.serverError && !total) {
+      listEl.appendChild(buildEmptyState("共享服务器连接异常", "无法读取资源列表：" + state.serverError + "。请检查网络后重试。", true));
+      return;
+    }
+    if (!items.length) {
+      if (q) listEl.appendChild(buildEmptyState("没有找到匹配的文件", "换个关键词试试，比如应用名、包名或版本号。", false));
+      else listEl.appendChild(buildEmptyState("资源库还是空的", "来抢今天的前 2 个上传名额，上传第一个文件吧。", false));
+      return;
+    }
+    for (var i = 0; i < items.length; i++) listEl.appendChild(buildItemCard(items[i]));
+  }
+
+  function renderAll(){
+    renderHeader();
+    renderUploadPanel();
+    renderLibrary();
+  }
+
+  /* =====================================================================
+     下载
+     ===================================================================== */
+  function saveBlob(blob, filename){
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = filename || "file";
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function(){
+      try{ document.body.removeChild(a); }catch(e){}
+      URL.revokeObjectURL(url);
+    }, 60000);
+  }
+
+  var nativePending = {};
+  window.__nativeDownloadDone = function(id, ok, msg){
+    var p = nativePending[id];
+    if (p) {
+      delete nativePending[id];
+      p.btn.disabled = false;
+      if (p.label) p.label.textContent = p.original;
+    }
+    delete state.downloading[id];
+    var good = (ok === true || ok === "true");
+    toast((good ? "已下载：" : "下载失败：") + msg, good ? "ok" : "err");
+  };
+
+  function handleDownload(item, btn){
+    if (state.downloading[item.id]) return;
+    var label = btn.querySelector("span");
+    var original = label ? label.textContent : "下载";
+    // 在 Once Vault APK 客户端内：交给原生下载并保存到手机「下载」目录
+    if (window.OnceVaultApp && typeof window.OnceVaultApp.downloadItem === "function") {
+      state.downloading[item.id] = true;
+      btn.disabled = true;
+      if (label) label.textContent = "下载中…";
+      nativePending[item.id] = { btn: btn, label: label, original: original };
+      try {
+        window.OnceVaultApp.downloadItem(item.id, item.name || "file", item.mime || "application/octet-stream", item.chunks || 1);
+        toast("开始下载：" + (item.appName || item.name || "文件"), "ok");
+      } catch(e) {
+        delete nativePending[item.id];
+        delete state.downloading[item.id];
+        btn.disabled = false;
+        if (label) label.textContent = original;
+        toast("下载失败：" + (e && e.message ? e.message : "原生下载不可用"), "err");
+      }
+      return;
+    }
+    state.downloading[item.id] = true;
+    btn.disabled = true;
+    var total = item.chunks || 1;
+    var parts = new Array(total);
+    var doneCount = 0;
+    runPool(total, 4, function(idx){
+      return kvGetBuf("file_" + item.id + "_" + idx).then(function(ab){
+        if (!ab) throw new Error("分块 " + (idx + 1) + " 已失效，文件可能已被清理");
+        parts[idx] = ab;
+        doneCount++;
+        var pct = Math.round((doneCount / total) * 100);
+        if (label) label.textContent = "下载中 " + (pct >= 100 ? 99 : pct) + "%";
+      });
+    }).then(function(){
+      var blob = new Blob(parts, { type: item.mime || "application/octet-stream" });
+      saveBlob(blob, item.name || "file");
+      toast("已开始下载：" + (item.appName || item.name || "文件"), "ok");
+    }).catch(function(err){
+      toast("下载失败：" + (err && err.message ? err.message : "网络错误"), "err");
+    }).then(function(){
+      delete state.downloading[item.id];
+      if (label) label.textContent = original;
+      btn.disabled = false;
+    });
+  }
+
+  /* =====================================================================
+     上传前：文件选择与 APK 预览
+     ===================================================================== */
+  function buildApkMini(info){
+    var frag = document.createDocumentFragment();
+    frag.appendChild(buildIconEl(info));
+    var main = document.createElement("span");
+    main.style.cssText = "display:flex;flex-direction:column;gap:3px;min-width:0;flex:1";
+    var n = document.createElement("span"); n.className = "apk-name"; n.textContent = info.appName || "未知应用";
+    var p = document.createElement("span"); p.className = "apk-pkg";
+    p.textContent = (info.packageName || "") + (info.versionName ? " · v" + info.versionName : "");
+    main.appendChild(n); main.appendChild(p);
+    frag.appendChild(main);
+    return frag;
+  }
+
+  function inspectPendingApk(file){
+    var box = $("pendingApk");
+    pendingApkInfo = null;
+    pendingApkPromise = null;
+    if (!isApkFile(file)) {
+      box.classList.remove("show");
+      box.innerHTML = "";
+      return;
+    }
+    box.classList.add("show");
+    box.innerHTML = '<span class="spinner"></span><span class="apk-pkg" style="font-family:inherit;color:var(--muted)">正在解析 APK 信息（本地解析）…</span>';
+    pendingApkPromise = parseApk(file).then(function(info){
+      if (pendingFile !== file) return null;
+      pendingApkInfo = info;
+      box.innerHTML = "";
+      box.appendChild(buildApkMini(info));
+      return info;
+    }).catch(function(err){
+      if (pendingFile !== file) return null;
+      box.innerHTML = '<span class="apk-pkg" style="font-family:inherit;color:#ffdca8">APK 解析失败：' + esc(err && err.message ? err.message : "未知错误") + '（仍可正常上传）</span>';
+      return null;
+    });
+  }
+
+  function resetPending(){
+    pendingFile = null;
+    pendingApkInfo = null;
+    pendingApkPromise = null;
+    $("fileInput").value = "";
+    $("pendingBox").classList.remove("show");
+    $("pendingApk").classList.remove("show");
+    $("pendingApk").innerHTML = "";
+    $("progressBox").classList.remove("show");
+    $("progressFill").style.width = "0%";
+    $("confirmBtn").disabled = false;
+    $("reselectBtn").disabled = false;
+    $("confirmBtn").querySelector("span").textContent = "确认上传（消耗 1 个名额）";
+  }
+
+  function pickFile(file){
+    if (!file) return;
+    if (uploadBusy) return;
+    if (getTodayLock()) { toast("你今天已上传过 1 次，每人每天上限 1 次，明天再来", "err"); return; }
+    if (!state.serverError && state.remaining <= 0) {
+      toast("今日 2 个上传名额已用完，明天再来", "err");
+      renderAll();
+      return;
+    }
+    if (file.size > MAX_FILE_SIZE) {
+      toast("文件太大：最大支持 " + fmtBytes(MAX_FILE_SIZE), "err");
+      return;
+    }
+    if (file.size === 0) {
+      toast("不能上传空文件", "err");
+      return;
+    }
+    pendingFile = file;
+    $("pendingName").textContent = file.name || "未命名文件";
+    $("pendingSize").textContent = fmtBytes(file.size);
+    $("pendingType").textContent = file.type || "未知类型";
+    $("pendingBox").classList.add("show");
+    $("progressBox").classList.remove("show");
+    $("progressFill").style.width = "0%";
+    $("confirmBtn").disabled = false;
+    $("reselectBtn").disabled = false;
+    $("confirmBtn").querySelector("span").textContent = "确认上传（消耗 1 个名额）";
+    inspectPendingApk(file);
+    setTimeout(function(){
+      try { $("pendingBox").scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch(e){}
+    }, 60);
+  }
+
+  /* =====================================================================
+     上传
+     ===================================================================== */
+  function setProgress(pct, text){
+    $("progressBox").classList.add("show");
+    $("progressFill").style.width = Math.max(0, Math.min(100, pct)) + "%";
+    $("progressText").textContent = text;
+  }
+
+  function setBusyUI(busy){
+    $("confirmBtn").disabled = busy;
+    $("reselectBtn").disabled = busy;
+    $("confirmBtn").querySelector("span").textContent = busy ? "正在上传…" : "确认上传（消耗 1 个名额）";
+    if (busy) $("progressBox").classList.add("show");
+  }
+
+  function sha256File(file){
+    return new Promise(function(resolve){
+      if (!file || file.size > HASH_SIZE_LIMIT) { resolve(null); return; }
+      if (!(window.crypto && window.crypto.subtle && window.crypto.subtle.digest)) { resolve(null); return; }
+      file.arrayBuffer().then(function(buf){
+        return window.crypto.subtle.digest("SHA-256", buf);
+      }).then(function(dig){
+        var arr = new Uint8Array(dig);
+        var hex = "";
+        for (var i = 0; i < arr.length; i++) hex += ("0" + arr[i].toString(16)).slice(-2);
+        resolve(hex);
+      }).catch(function(){ resolve(null); });
+    });
+  }
+
+  function shrinkIcon(iconBytes, mime){
+    return new Promise(function(resolve){
+      var url = null;
+      try{
+        url = URL.createObjectURL(new Blob([iconBytes], { type: mime }));
+        var img = new Image();
+        img.onload = function(){
+          try{
+            var size = 96;
+            var canvas = document.createElement("canvas");
+            canvas.width = size; canvas.height = size;
+            var ctx = canvas.getContext("2d");
+            var s = Math.min(img.width, img.height) || 1;
+            ctx.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, size, size);
+            var dataUrl = canvas.toDataURL("image/png");
+            if (url) URL.revokeObjectURL(url);
+            resolve(dataUrl && dataUrl.length < 300 * 1024 ? dataUrl : null);
+          }catch(e){ if (url) URL.revokeObjectURL(url); resolve(null); }
+        };
+        img.onerror = function(){ if (url) URL.revokeObjectURL(url); resolve(null); };
+        img.src = url;
+      }catch(e){ if (url) URL.revokeObjectURL(url); resolve(null); }
+    });
+  }
+
+  function doUpload(){
+    if (uploadBusy) return;
+    if (!pendingFile) { toast("请先选择一个文件", "err"); return; }
+    var file = pendingFile;
+    if (getTodayLock()) { toast("你今天已上传过 1 次，每人每天上限 1 次，明天再来", "err"); return; }
+
+    uploadBusy = true;
+    claimedSlot = null;
+    uploadedChunkKeys = [];
+    uploadedIconKey = null;
+    uploadedIndexed = false;
+    setBusyUI(true);
+    setProgress(1, "正在检查今日名额…");
+
+    var success = false;
+    var chain = refreshData().then(function(){
+      if (state.serverError) throw new Error("无法连接共享服务器：" + state.serverError);
+      if (getTodayLock()) throw new Error("你今天已上传过 1 次，每人每天上限 1 次，明天再来");
+      if (state.today !== todayStr()) { state.today = todayStr(); return refreshData(); }
+    }).then(function(){
+      if (state.remaining <= 0) throw new Error("今日 2 个上传名额已用完，明天再来");
+      setProgress(2, "正在抢占今日名额…");
+      return claimSlot(state.today);
+    }).then(function(claim){
+      if (!claim) throw new Error("今日 2 个上传名额已被抢完，明天再来");
+      claimedSlot = claim;
+      setProgress(4, "正在计算文件校验值…");
+      return sha256File(file);
+    }).then(function(hash){
+      setProgress(6, "正在读取文件信息…");
+      var info = pendingApkInfo;
+      if (isApkFile(file) && !info && pendingApkPromise) {
+        return pendingApkPromise.then(function(r){ return { hash: hash, info: r || pendingApkInfo }; });
+      }
+      return { hash: hash, info: info };
+    }).then(function(ctx){
+      var hash = ctx.hash;
+      var apkInfo = ctx.info;
+      if (isApkFile(file) && !apkInfo) {
+        return parseApk(file).catch(function(){ return null; }).then(function(r){ return { hash: hash, info: r }; });
+      }
+      return ctx;
+    }).then(function(ctx){
+      var hash = ctx.hash;
+      var apkInfo = ctx.info;
+      var id = genId();
+      var meta = {
+        id: id,
+        date: state.today,
+        ts: Date.now(),
+        name: file.name || "未命名文件",
+        size: file.size,
+        mime: file.type || "",
+        sha256: hash || "",
+        chunks: Math.max(1, Math.ceil(file.size / CHUNK_SIZE)),
+        isApk: isApkFile(file),
+        uid: state.uid || ""
+      };
+      if (apkInfo) {
+        meta.appName = apkInfo.appName || "";
+        meta.packageName = apkInfo.packageName || "";
+        meta.versionName = apkInfo.versionName || "";
+        meta.versionCode = apkInfo.versionCode;
+        meta.minSdk = apkInfo.minSdk;
+        meta.targetSdk = apkInfo.targetSdk;
+        meta.permCount = apkInfo.permissions ? apkInfo.permissions.length : 0;
+        if (apkInfo.iconBytes && apkInfo.iconMime) {
+          return shrinkIcon(apkInfo.iconBytes, apkInfo.iconMime).then(function(iconDataUrl){
+            if (!iconDataUrl) return meta;
+            return kvPutText("icon_" + id, iconDataUrl).then(function(){
+              uploadedIconKey = "icon_" + id;
+              meta.hasIcon = true;
+              return meta;
+            }).catch(function(){ return meta; });
+          });
+        }
+      }
+      return meta;
+    }).then(function(meta){
+      var total = meta.chunks;
+      var doneCount = 0;
+      return runPool(total, 4, function(idx){
+        var pct = 6 + Math.round((doneCount / total) * 86);
+        setProgress(pct, "正在上传分块 " + (doneCount + 1) + " / " + total + "（" + pct + "%）");
+        var part = file.slice(idx * CHUNK_SIZE, Math.min(file.size, (idx + 1) * CHUNK_SIZE));
+        var key = "file_" + meta.id + "_" + idx;
+        uploadedChunkKeys.push(key); // 先登记 key，失败时才能清理干净
+        return kvPutBlob(key, part).then(function(){
+          doneCount++;
+          var p2 = 6 + Math.round((doneCount / total) * 86);
+          setProgress(p2, "已上传 " + doneCount + " / " + total + " 块（" + p2 + "%）");
+        });
+      }).then(function(){ return meta; });
+    }).then(function(meta){
+      setProgress(95, "正在写入资源列表…");
+      return appendIndex(meta).then(function(){
+        uploadedIndexed = true;
+        return meta;
+      });
+    }).then(function(meta){
+      setProgress(100, "上传完成 ✓");
+      state.me = {
+        id: meta.id, name: meta.name, appName: meta.appName || "",
+        packageName: meta.packageName || "", ts: meta.ts, date: meta.date, uid: state.uid
+      };
+      saveMe(state.me);
+      success = true;
+      toast("上传成功，已加入资源库 ✓", "ok");
+    }).catch(function(err){
+      uploadBusy = false;
+      setBusyUI(false);
+      toast("上传失败：" + (err && err.message ? err.message : "未知错误"), "err");
+      if (!uploadedIndexed) {
+        for (var k = 0; k < uploadedChunkKeys.length; k++) kvDelete(uploadedChunkKeys[k]);
+        if (uploadedIconKey) kvDelete(uploadedIconKey);
+        if (claimedSlot) releaseSlot(claimedSlot);
+      }
+      refreshData().then(renderAll);
+    }).then(function(){
+      if (!success) return;
+      uploadBusy = false;
+      claimedSlot = null;
+      resetPending();
+      return refreshData().then(renderAll);
+    });
+    return chain;
+  }
+
+  /* =====================================================================
+     事件绑定与启动
+     ===================================================================== */
+  function updateNet(){
+    var online = navigator.onLine !== false;
+    $("netStatus").classList.toggle("offline", !online);
+    $("netText").textContent = online ? "在线" : "离线";
+  }
+
+  function bindNativeApkLinks(){
+    function hook(id, kind){
+      var el = $(id);
+      if (!el) return;
+      el.addEventListener("click", function(e){
+        if (window.OnceVaultApp && typeof window.OnceVaultApp.saveApk === "function") {
+          e.preventDefault();
+          try {
+            window.OnceVaultApp.saveApk(kind);
+            toast("开始下载：" + (kind === "uploader" ? "上传端 APK" : "Once Vault APK 客户端"), "ok");
+          } catch(err) {
+            toast("下载失败：" + (err && err.message ? err.message : "未知错误"), "err");
+          }
+        }
+      });
+    }
+    hook("apkAppDl", "self");
+    hook("apkDlLink", "uploader");
+  }
+
+  function bindEvents(){
+    var input = $("fileInput");
+    var dz = $("dropZone");
+
+    input.addEventListener("change", function(){
+      var f = input.files && input.files[0];
+      if (f) pickFile(f);
+      else input.value = "";
+    });
+
+    dz.addEventListener("keydown", function(e){
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        if (!getTodayLock() && !uploadBusy) input.click();
+      }
+    });
+
+    ["dragenter", "dragover"].forEach(function(evt){
+      dz.addEventListener(evt, function(e){
+        e.preventDefault(); e.stopPropagation();
+        dz.classList.add("dragover");
+      });
+    });
+    ["dragleave", "drop"].forEach(function(evt){
+      dz.addEventListener(evt, function(e){
+        e.preventDefault(); e.stopPropagation();
+        dz.classList.remove("dragover");
+      });
+    });
+    dz.addEventListener("drop", function(e){
+      if (getTodayLock()) { toast("你今天已上传过 1 次，每人每天上限 1 次，明天再来", "err"); return; }
+      var files = e.dataTransfer && e.dataTransfer.files;
+      if (files && files.length) pickFile(files[0]);
+    });
+
+    window.addEventListener("dragover", function(e){ e.preventDefault(); });
+    window.addEventListener("drop", function(e){ e.preventDefault(); });
+
+    $("confirmBtn").addEventListener("click", doUpload);
+    $("reselectBtn").addEventListener("click", function(){
+      if (uploadBusy) return;
+      resetPending();
+    });
+
+    // 搜索
+    var searchInput = $("searchInput");
+    var searchClear = $("searchClear");
+    searchInput.addEventListener("input", function(){
+      state.query = searchInput.value;
+      searchClear.classList.toggle("show", !!searchInput.value);
+      renderLibrary();
+    });
+    searchClear.addEventListener("click", function(){
+      searchInput.value = "";
+      state.query = "";
+      searchClear.classList.remove("show");
+      renderLibrary();
+      searchInput.focus();
+    });
+
+    // 刷新
+    $("refreshBtn").addEventListener("click", function(){
+      if (state.loading) return;
+      var btn = $("refreshBtn");
+      btn.disabled = true;
+      refreshData().then(function(){
+        renderAll();
+        btn.disabled = false;
+        if (state.serverError) toast("刷新失败：" + state.serverError, "err");
+        else toast("已刷新资源库", "ok");
+      });
+    });
+
+    window.addEventListener("online", function(){ updateNet(); refreshData().then(renderAll); });
+    window.addEventListener("offline", updateNet);
+
+    // 回到页面时自动刷新
+    document.addEventListener("visibilitychange", function(){
+      if (!document.hidden && !uploadBusy) refreshData().then(renderAll);
+    });
+
+    // 跨天自动重置名额
+    setInterval(function(){
+      if (uploadBusy) return;
+      var d = todayStr();
+      if (d !== state.today) {
+        state.today = d;
+        refreshData().then(renderAll);
+      }
+    }, 30000);
+  }
+
+  function boot(){
+    updateNet();
+    bindEvents();
+    bindNativeApkLinks();
+    state.today = todayStr();
+    state.uid = getUid();
+    state.me = loadMe();
+    renderAll();
+    refreshData().then(renderAll);
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
+})();
+</script>
+</body>
+</html>
