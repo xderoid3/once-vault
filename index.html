@@ -358,7 +358,7 @@
     </div>
     <div class="top-right">
       <span class="pill quota" id="quotaPill"><span>今日名额</span><b id="quotaPillText">— / 2</b></span>
-      <span class="pill" id="devPill" style="display:none;border-color:rgba(124,92,255,.55)"><span>🛠 开发者</span></span>
+      <span class="pill" id="devPill" title="开发者控制台" style="display:inline-flex;cursor:pointer;border-color:rgba(124,92,255,.55)"><span>🛠 开发者</span></span>
       <span class="pill" id="netStatus" title="当前网络状态"><span class="dot"></span><span id="netText">在线</span></span>
     </div>
   </header>
@@ -536,13 +536,23 @@
     <div class="file-list" id="fileList"></div>
   </section>
 
-  <!-- ===== 开发者控制台（仅管理员 IP 可见） ===== -->
-  <section class="card" id="devCard" style="display:none">
+  <!-- ===== 开发者控制台（凭开发者密码进入） ===== -->
+  <section class="card" id="devCard">
     <div class="card-head">
       <div class="card-title"><span class="step">🛠</span><span>开发者控制台 · 管理员</span></div>
-      <span class="tag" id="devIpTag">管理员</span>
+      <span class="tag" id="devIpTag">🔒 需要密码</span>
     </div>
-    <p style="font-size:12.5px;color:var(--muted);line-height:1.85">你已被识别为本站开发者（管理员 IP）。这里可以管控资源库文件、图标相册、封禁账号，以及自行决定是否开启人工审核；普通访客看不到这个面板。</p>
+
+    <div id="devLockBox">
+      <p id="devLockTip" style="font-size:12.5px;color:var(--muted);line-height:1.85">开发者控制台需要密码才能进入。</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+        <input id="devPassInput" type="password" maxlength="64" placeholder="输入开发者密码" autocomplete="off" style="flex:1;min-width:180px;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:12px;color:var(--text);font-family:inherit;font-size:14px;padding:11px 13px;outline:none">
+        <button class="btn btn-primary" id="devUnlockBtn" type="button">进入控制台</button>
+      </div>
+    </div>
+
+    <div id="devConsole" style="display:none">
+    <p style="font-size:12.5px;color:var(--muted);line-height:1.85">你已凭开发者密码解锁。这里可以管控资源库文件、图标相册、封禁账号，以及自行决定是否开启人工审核；没有密码的访客看不到这些管理功能。</p>
 
     <div class="lock-banner" id="devReviewBox" style="display:flex;margin-top:12px">
       <span class="lock-ico" aria-hidden="true">🧑‍⚖️</span>
@@ -576,6 +586,11 @@
       <button class="btn btn-ghost" id="devUnbanBtn" type="button">解封</button>
     </div>
     <p style="font-size:12px;color:var(--muted);line-height:1.8;margin-top:8px">封号后该账号仍可登录、浏览和下载，但不能再上传文件；已上传的文件由你在上方逐个删除。</p>
+
+    <div class="btn-row" style="margin-top:14px">
+      <button class="btn btn-ghost" id="devLogoutBtn" type="button">退出开发者登录</button>
+    </div>
+    </div>
   </section>
 
   <!-- ===== 特性 ===== -->
@@ -611,12 +626,13 @@
       <p><b>8. 手机选择器打不开文件：</b>如果所在 App 的内置浏览器只弹出“相机 / 录音 / 照片”选项，请点击右上角菜单选择“在浏览器中打开”（Chrome / 系统浏览器），或直接下载上面的 APK 客户端使用。</p>
       <p><b>9. 登录 / 注册：</b>上传前必须先登录账号（搜索、下载不用登录）。在页面「账号」卡片输入用户名和密码，点「注册新账号」或「登录」。账号数据保存在同一共享资源库（kvdb.io 公共桶的 <code>user_用户名</code> 键）里，密码只保存<b>加盐 SHA-256 多次迭代的哈希</b>，不保存明文；每人每天上限 1 次、超过 200MB 的连续 2 天禁传都按<b>账号</b>计算，换设备登录同一账号规则依然生效。这是纯前端 + 公共桶的轻量账号系统，没有邮箱验证和找回密码，请勿用重要密码注册。</p>
       <p><b>10. 安全检测：</b>选择文件后、上传前会在本地自动检测：① <code>.exe / .bat / .js / .sh / .msi / .ps1</code> 等可执行与脚本类后缀<b>直接拦截禁止上传</b>（不消耗名额）；② APK 会读取权限列表，命中读取短信、通讯录、相机、录音、定位、悬浮窗、无障碍、设备管理器等敏感权限时给出<b>警告</b>，需再次确认才可上传；③ 未发现明显风险则显示「通过」。检测只在本机进行，仅做浅层过滤，不能替代专业病毒查杀，下载任何文件请自行甄别。</p>
-<p><b>11. 开发者（管理员）系统：</b>第一个访问页面的 IP 会自动登记为本站开发者（管理员 IP），之后只有该 IP 能看得到「开发者控制台」。开发者可以：① 删除任意已上传文件（连带清除文件分块与图标）；② 在「图标相册」里单独管理图标（删图标 / 删文件）；③ 封禁 / 解封账号（封号后该账号不能再上传，但仍可浏览下载）；④ <b>自愿开启人工审核</b>：默认关闭，上传后直接公开；开启后新上传的文件会先进入「待审核」，开发者点「通过」才公开，也可以直接拒绝删除。管理员身份只按 IP 判定，没有密码；如你的网络 IP 变了可能不再显示控制台。</p>
+<p><b>11. 开发者（管理员）系统：</b>看页面最下方的「开发者控制台」，用<b>开发者密码</b>进入（不再按 IP 判定）。首次使用（或旧版按 IP 领取的记录没有密码时）在控制台里设置一个至少 6 位的开发者密码，密码只以加盐 SHA-256 迭代哈希保存在 <code>dev_admin</code> 键里；设置后凭密码解锁，解锁状态记在本机浏览器，换设备只需再输密码，点「退出开发者登录」即可退出；忘记密码只能在存储桶里删除 <code>dev_admin</code> 键重新设置。控制台功能：① 删除任意已上传文件（连带清除文件分块与图标）；② 在「图标相册」里单独删图标 / 删文件；③ 封禁 / 解封账号（封号后该账号不能再上传，但仍可浏览下载）；④ <b>自愿开启人工审核</b>：默认关闭，上传后直接公开；开启后新上传的文件会先进入「待审核」，点「通过」才公开，也可以直接拒绝删除。</p>
+      
           </div>
   </details>
 
   <footer>
-    纯静态页面 · 全站共享资源库 · 上传前自动安全检测 · 上传内容由访客提供 · 版本 v5（开发者版）
+    纯静态页面 · 全站共享资源库 · 上传前自动安全检测 · 上传内容由访客提供 · 版本 v6（开发者密码版）
   </footer>
 </div>
 
@@ -1138,8 +1154,8 @@
     downloading: {},
     session: null,
     accountBan: "",
-    ip: "",
     isDev: false,
+    devHasPass: false,
     settings: { manualReview: false }
   };
 
@@ -1593,62 +1609,89 @@
   }
 
   /* =====================================================================
-     开发者（管理员）系统：首个访问 IP 自动成为开发者
+     开发者（管理员）系统：凭开发者密码进入
      ===================================================================== */
+  var LS_DEV = "onceVaultV4_dev";
   function isPermaBan(b){ return !!b && (b === PERMA_BAN || String(b) >= "2100-01-01"); }
 
-  function fetchVisitorIp(){
-    var urls = ["https://api.ipify.org?format=json", "https://api64.ipify.org?format=json", "https://api.ip.sb/geoip"];
-    var idx = 0;
-    return new Promise(function(resolve){
-      function tryNext(){
-        if (idx >= urls.length) { resolve(""); return; }
-        var url = urls[idx++];
-        var ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
-        var timer = setTimeout(function(){ if (ctrl) { try{ ctrl.abort(); }catch(e){} } }, 7000);
-        fetch(url, { cache: "no-store", signal: ctrl ? ctrl.signal : undefined }).then(function(r){
-          if (!r.ok) throw new Error("ip");
-          return r.json();
-        }).then(function(j){
-          clearTimeout(timer);
-          var ip = (j && (j.ip || j.address)) ? String(j.ip || j.address).trim() : "";
-          if (ip) resolve(ip); else tryNext();
-        }).catch(function(){ clearTimeout(timer); tryNext(); });
-      }
-      tryNext();
+  // dev_admin 记录：{ salt, hash, ts, role:"developer" }，只保存加盐迭代哈希；旧版按 IP 领取（无 hash）的记录视为“未设置密码”
+  function devTokenFor(rec){ return sha256Hex(String(rec.hash) + "|" + String(rec.salt) + "|dev"); }
+  function loadDevRecord(){
+    return kvGetText(DEV_KEY).then(function(raw){
+      var rec = null; try{ rec = raw ? JSON.parse(raw) : null; }catch(e){ rec = null; }
+      return (rec && rec.hash && rec.salt) ? rec : null;
+    });
+  }
+  function loadDevSession(){
+    try{ var raw = localStorage.getItem(LS_DEV); if (raw) return JSON.parse(raw); }catch(e){}
+    return null;
+  }
+  function saveDevSession(rec){
+    try{ localStorage.setItem(LS_DEV, JSON.stringify({ token: devTokenFor(rec), ts: Date.now() })); }catch(e){}
+  }
+  function clearDevSession(){
+    try{ localStorage.removeItem(LS_DEV); }catch(e){}
+  }
+
+  // 启动时校验：本地保存的开发者会话是否与当前密码记录匹配
+  function initDeveloper(){
+    return loadDevRecord().then(function(rec){
+      state.devHasPass = !!rec;
+      var sess = loadDevSession();
+      state.isDev = !!(rec && sess && sess.token === devTokenFor(rec));
+      if (sess && !state.isDev) clearDevSession();
+    }).catch(function(){ state.isDev = false; state.devHasPass = false; });
+  }
+
+  function setupDevPassword(pass){
+    var salt = genId() + genId();
+    var hash = hashPassword(pass, salt);
+    var rec = { salt: salt, hash: hash, ts: Date.now(), role: "developer", hashIter: HASH_ITER };
+    return kvPutText(DEV_KEY, JSON.stringify(rec)).then(function(){
+      return sleep(450);
+    }).then(function(){
+      return loadDevRecord();
+    }).then(function(chk){
+      if (!chk || chk.hash !== hash) throw new Error("密码写入失败，请重试");
+      saveDevSession(chk);
+      state.isDev = true;
+      state.devHasPass = true;
     });
   }
 
-  // 启动时执行：读取访客 IP；若共享存储里还没有开发者，则当前访问 IP 自动登记为开发者（管理员）
-  function initDeveloper(){
-    return fetchVisitorIp().then(function(ip){
-      state.ip = ip || "";
-      if (!ip) { state.isDev = false; return; }
-      return kvGetText(DEV_KEY).then(function(raw){
-        var rec = null; try{ rec = raw ? JSON.parse(raw) : null; }catch(e){ rec = null; }
-        if (rec && rec.ip) {
-          state.isDev = (String(rec.ip) === ip);
-          return;
-        }
-        // 还没有开发者 → 第一个访问的 IP 自动成为开发者
-        var mine = { ip: ip, ts: Date.now(), role: "developer" };
-        return kvPutText(DEV_KEY, JSON.stringify(mine)).then(function(){
-          return sleep(450);
-        }).then(function(){
-          return kvGetText(DEV_KEY);
-        }).then(function(chk){
-          var c = null; try{ c = chk ? JSON.parse(chk) : null; }catch(e){ c = null; }
-          state.isDev = !!(c && String(c.ip) === ip);
-        });
-      }).catch(function(){ state.isDev = false; });
-    }).then(function(){
-      renderDevPill();
+  function unlockDev(pass){
+    return loadDevRecord().then(function(rec){
+      if (!rec) throw new Error("还没有设置开发者密码，请刷新页面后先设置密码");
+      if (hashPassword(pass, rec.salt) !== rec.hash) throw new Error("开发者密码错误");
+      saveDevSession(rec);
+      state.isDev = true;
     });
+  }
+
+  function doDevUnlock(){
+    var btn = $("devUnlockBtn");
+    if (btn.disabled) return;
+    var input = $("devPassInput");
+    var pass = input.value || "";
+    if (!pass) { toast("请输入开发者密码", "err"); return; }
+    var setupMode = !state.devHasPass;
+    if (setupMode && pass.length < 6) { toast("开发者密码至少 6 位", "err"); return; }
+    btn.disabled = true;
+    var p = setupMode ? setupDevPassword(pass) : unlockDev(pass);
+    p.then(function(){
+      input.value = "";
+      toast(setupMode ? "开发者密码已设置，已进入控制台 ✓" : "开发者身份验证成功，已进入控制台 ✓", "ok");
+      return refreshData();
+    }).then(function(){
+      renderAll();
+    }).catch(function(e){
+      toast((setupMode ? "设置失败：" : "解锁失败：") + (e && e.message ? e.message : "网络错误"), "err");
+    }).then(function(){ btn.disabled = false; });
   }
 
   function renderDevPill(){
     var pill = $("devPill");
-    if (pill) pill.style.display = state.isDev ? "inline-flex" : "none";
+    if (pill) pill.style.display = "inline-flex";
   }
 
   // 原子更新索引：mutator 修改 idx 数组并返回 { changed, verify }；写入后回读校验，冲突则重试
@@ -1725,7 +1768,7 @@
   }
 
   function setManualReview(on){
-    var s = { manualReview: !!on, ts: Date.now(), by: state.ip || "developer" };
+    var s = { manualReview: !!on, ts: Date.now(), by: "developer" };
     return kvPutText(SETTINGS_KEY, JSON.stringify(s)).then(function(){
       return sleep(350);
     }).then(function(){
@@ -1750,7 +1793,7 @@
       rec.banUntil = PERMA_BAN;
       rec.banReason = "管理员封禁";
       rec.banAt = Date.now();
-      rec.banBy = state.ip || "developer";
+      rec.banBy = "developer";
       return kvPutText(key, JSON.stringify(rec)).then(function(){
         return sleep(400);
       }).then(function(){
@@ -1873,10 +1916,22 @@
   }
 
   function renderDevPanel(){
-    var card = $("devCard");
-    if (!state.isDev) { card.style.display = "none"; return; }
-    card.style.display = "block";
-    $("devIpTag").textContent = "管理员 IP " + (state.ip || "—");
+    var unlocked = !!state.isDev;
+    $("devLockBox").style.display = unlocked ? "none" : "block";
+    $("devConsole").style.display = unlocked ? "block" : "none";
+    $("devIpTag").textContent = unlocked ? "已解锁 · 管理员" : (state.devHasPass ? "🔒 需要密码" : "🆕 首次设置密码");
+    if (!unlocked) {
+      if (state.devHasPass) {
+        $("devLockTip").innerHTML = "开发者控制台需要密码才能进入。输入<b style=\"color:#d9def7\">开发者密码</b>解锁；没有密码的访客看不到任何管理功能。";
+        $("devUnlockBtn").textContent = "进入控制台";
+        $("devPassInput").placeholder = "输入开发者密码";
+      } else {
+        $("devLockTip").innerHTML = "还没有设置开发者密码。首次使用请在这里<b style=\"color:#d9def7\">设置一个开发者密码</b>（至少 6 位），设置后只有知道密码的人能进入控制台。";
+        $("devUnlockBtn").textContent = "设置密码并进入";
+        $("devPassInput").placeholder = "设置开发者密码（至少 6 位）";
+      }
+      return;
+    }
 
     var mr = !!(state.settings && state.settings.manualReview);
     $("devReviewTitle").textContent = mr ? "人工审核：已开启（新上传文件需你通过后才公开）" : "人工审核：已关闭（上传后直接公开）";
@@ -1962,6 +2017,19 @@
   }
 
   function bindDevEvents(){
+    $("devPill").addEventListener("click", function(){
+      var card = $("devCard");
+      if (card && card.scrollIntoView) card.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (!state.isDev) { try{ $("devPassInput").focus(); }catch(e){} }
+    });
+    $("devUnlockBtn").addEventListener("click", doDevUnlock);
+    $("devPassInput").addEventListener("keydown", function(e){ if (e.key === "Enter") { e.preventDefault(); doDevUnlock(); } });
+    $("devLogoutBtn").addEventListener("click", function(){
+      clearDevSession();
+      state.isDev = false;
+      renderAll();
+      toast("已退出开发者登录（密码仍然有效，下次输密码进入）", "ok");
+    });
     $("devToggleReviewBtn").addEventListener("click", function(){
       var btn = this;
       if (btn.disabled) return;
